@@ -32,7 +32,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
 - [x] **0.1d CI.** GitHub Actions with path filters: backend jobs (ruff, mypy, unit + cassette
   integration tests), web jobs (eslint, tsc, vitest, build), and a types-in-sync job that always runs.
   *Done when:* a PR touching only `web/` skips backend jobs; the sync job runs on every PR.
-- [ ] **0.2 Database.** Docker Postgres + pgvector, SQL migrations, `make migrate`.
+- [x] **0.2 Database.** Docker Postgres + pgvector, SQL migrations, `make migrate`.
   Tables: `calls`, `turns`, `tool_calls`, `policy_decisions`, `tickets`, `jobs`, `payments`, `costs`.
   *Done when:* a test writes and reads each table.
 - [ ] **0.3 Accounts and keys (manual).** LiveKit Cloud, Gemini, a second LLM provider, Sarvam,

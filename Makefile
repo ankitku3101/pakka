@@ -1,4 +1,7 @@
-.PHONY: setup dev gen-types types-in-sync lint lint-backend lint-web test test-backend test-web
+.PHONY: setup dev migrate gen-types types-in-sync lint lint-backend lint-web test test-backend test-web
+
+# local compose db by default; an env var you set wins (CI sets its own)
+export DATABASE_URL ?= postgresql://pakka:pakka@localhost:5433/pakka
 
 # relative to backend/ and web/ (uv/pnpm cd there); absolute paths break openapi-typescript on spaces
 OPENAPI = ../contracts/openapi.json
@@ -11,6 +14,9 @@ setup:
 dev:
 	docker compose -f infra/docker-compose.yml up -d --build
 	pnpm --dir web dev
+
+migrate:
+	uv --directory backend run python -m pakka.db.migrate
 
 gen-types:
 	uv --directory backend run python -m pakka.api.openapi "$(OPENAPI)"

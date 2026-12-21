@@ -13,9 +13,24 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: pakka
+          POSTGRES_PASSWORD: pakka
+          POSTGRES_DB: pakka
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pakka"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://pakka:pakka@localhost:5432/pakka
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag upstream
       - run: uv --directory backend sync --locked
-      # unit + cassette integration tests (no Postgres service until PLAN 0.2 adds DB tests)
+      # unit + integration tests (DB tests use the service above; cassettes when they exist)
       - run: make lint-backend test-backend

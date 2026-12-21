@@ -16,7 +16,7 @@ services:
       POSTGRES_USER: pakka
       POSTGRES_PASSWORD: pakka
       POSTGRES_DB: pakka
-    ports: ["5432:5432"]
+    ports: ["5433:5432"]  # host 5433: 5432 is often taken by a locally installed Postgres
     volumes: [pgdata:/var/lib/postgresql/data]
 
   api:
