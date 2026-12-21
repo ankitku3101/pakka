@@ -1,4 +1,4 @@
-.PHONY: setup dev gen-types types-in-sync lint test
+.PHONY: setup dev gen-types types-in-sync lint lint-backend lint-web test test-backend test-web
 
 # relative to backend/ and web/ (uv/pnpm cd there); absolute paths break openapi-typescript on spaces
 OPENAPI = ../contracts/openapi.json
@@ -22,13 +22,22 @@ types-in-sync:
 	git diff --no-index --ignore-cr-at-eol --exit-code contracts/openapi.json .types-check/openapi.json
 	git diff --no-index --ignore-cr-at-eol --exit-code web/src/lib/api/schema.ts .types-check/schema.ts
 
-lint: types-in-sync
+# split per side so CI can run each on its own (.github/workflows/)
+lint: types-in-sync lint-backend lint-web
+
+lint-backend:
 	uv --directory backend run ruff check .
 	uv --directory backend run ruff format --check .
 	uv --directory backend run mypy src tests
+
+lint-web:
 	pnpm --dir web lint
 	pnpm --dir web typecheck
 
-test:
+test: test-backend test-web
+
+test-backend:
 	uv --directory backend run pytest
+
+test-web:
 	pnpm --dir web test

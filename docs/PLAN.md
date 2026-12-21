@@ -29,7 +29,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
 - [x] **0.1c Contracts pipeline.** `contracts/` Pydantic models → FastAPI → `contracts/openapi.json`
   → `web/src/lib/api/schema.ts` via `make gen-types`; `make lint` fails if generated files are stale.
   *Done when:* changing a model without regenerating fails lint.
-- [ ] **0.1d CI.** GitHub Actions with path filters: backend jobs (ruff, mypy, unit + cassette
+- [x] **0.1d CI.** GitHub Actions with path filters: backend jobs (ruff, mypy, unit + cassette
   integration tests), web jobs (eslint, tsc, vitest, build), and a types-in-sync job that always runs.
   *Done when:* a PR touching only `web/` skips backend jobs; the sync job runs on every PR.
 - [ ] **0.2 Database.** Docker Postgres + pgvector, SQL migrations, `make migrate`.
