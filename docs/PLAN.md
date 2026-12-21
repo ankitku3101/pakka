@@ -26,7 +26,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
   as thin starters; `settings.py` (pydantic-settings) fails fast on missing env vars;
   `infra/docker-compose.yml` runs db + api + agent + jobs from the same image; `/healthz` on the API.
   *Done when:* `make dev` starts everything; removing an env var stops startup with a clear error.
-- [ ] **0.1c Contracts pipeline.** `contracts/` Pydantic models → FastAPI → `contracts/openapi.json`
+- [x] **0.1c Contracts pipeline.** `contracts/` Pydantic models → FastAPI → `contracts/openapi.json`
   → `web/src/lib/api/schema.ts` via `make gen-types`; `make lint` fails if generated files are stale.
   *Done when:* changing a model without regenerating fails lint.
 - [ ] **0.1d CI.** GitHub Actions with path filters: backend jobs (ruff, mypy, unit + cassette

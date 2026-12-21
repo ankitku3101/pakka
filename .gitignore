@@ -13,6 +13,9 @@ __pycache__/
 node_modules/
 .next/
 
+# make types-in-sync scratch
+.types-check/
+
 # audio (never in git)
 *.wav
 *.mp3
