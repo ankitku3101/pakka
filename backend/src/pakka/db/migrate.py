@@ -4,7 +4,7 @@ from pathlib import Path
 
 import psycopg
 
-from pakka.settings import Settings
+from pakka.settings import DbSettings
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 
@@ -31,7 +31,7 @@ def migrate(conn: psycopg.Connection) -> list[str]:
 
 
 def main() -> None:
-    with psycopg.connect(Settings().database_url, autocommit=True) as conn:
+    with psycopg.connect(DbSettings().database_url, autocommit=True) as conn:
         applied = migrate(conn)
     print("\n".join(f"applied {name}" for name in applied) or "up to date", flush=True)
 

@@ -186,7 +186,7 @@ New ideas go here, not into the code.
 - **Python 3.12**, uv, Pydantic, pydantic-settings
 - **Voice:** LiveKit Agents (Silero VAD), Sarvam STT/TTS
 - **Agent:** LangGraph inside LiveKit via `livekit.plugins.langchain.LLMAdapter`;
-  Postgres checkpointer; Gemini primary + fallback model
+  Postgres checkpointer; Gemini primary + Groq fallback
 - **API:** FastAPI (webhooks, LiveKit tokens, dashboard data)
 - **Data:** Postgres 16 + pgvector, full-text search, plain SQL migrations, psycopg 3
 - **Integrations:** Shopify Admin API (dev store), Razorpay (test mode only)
