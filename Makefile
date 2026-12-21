@@ -1,8 +1,12 @@
-.PHONY: setup lint test
+.PHONY: setup dev lint test
 
 setup:
 	uv --directory backend sync
 	pnpm --dir web install
+
+dev:
+	docker compose -f infra/docker-compose.yml up -d --build
+	pnpm --dir web dev
 
 lint:
 	uv --directory backend run ruff check .
