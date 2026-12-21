@@ -1,4 +1,4 @@
-.PHONY: setup dev migrate gen-types types-in-sync lint lint-backend lint-web test test-backend test-web
+.PHONY: setup check-env dev migrate gen-types types-in-sync lint lint-backend lint-web test test-backend test-web
 
 # local compose db by default; an env var you set wins (CI sets its own)
 export DATABASE_URL ?= postgresql://pakka:pakka@localhost:5433/pakka
@@ -10,6 +10,9 @@ SCHEMA = ../web/src/lib/api/schema.ts
 setup:
 	uv --directory backend sync
 	pnpm --dir web install
+
+check-env:
+	uv --directory backend run python -m pakka.check_env
 
 dev:
 	docker compose -f infra/docker-compose.yml up -d --build

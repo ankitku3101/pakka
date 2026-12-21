@@ -1,11 +1,14 @@
-# Local dev only. Credentials here are throwaway; real keys come from .env (PLAN 0.3).
+# Local dev only. DB credentials here are throwaway; API keys come from the repo-root .env.
 name: pakka
 
 x-backend: &backend
   build: ../backend
   image: pakka-backend:dev
   init: true  # python as PID 1 ignores SIGTERM; tini forwards it
-  environment:
+  env_file:
+    - path: ../.env  # API keys; see env.example
+      required: false  # missing keys are reported by settings.py at startup
+  environment:  # wins over .env: containers reach the DB by service name
     DATABASE_URL: postgresql://pakka:pakka@db:5432/pakka
   depends_on: [db]
 

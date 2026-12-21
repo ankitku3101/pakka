@@ -9,13 +9,13 @@ from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from pakka.db.migrate import migrate
-from pakka.settings import Settings
+from pakka.settings import DbSettings
 
 
 @pytest.fixture(scope="module")
 def db() -> Iterator[psycopg.Connection]:
     try:
-        conn = psycopg.connect(Settings().database_url, autocommit=True)
+        conn = psycopg.connect(DbSettings().database_url, autocommit=True)
     except psycopg.OperationalError as e:
         pytest.fail(
             f"Postgres not reachable: {e}\n"

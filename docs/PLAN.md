@@ -35,7 +35,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
 - [x] **0.2 Database.** Docker Postgres + pgvector, SQL migrations, `make migrate`.
   Tables: `calls`, `turns`, `tool_calls`, `policy_decisions`, `tickets`, `jobs`, `payments`, `costs`.
   *Done when:* a test writes and reads each table.
-- [ ] **0.3 Accounts and keys (manual).** LiveKit Cloud, Gemini, a second LLM provider, Sarvam,
+- [x] **0.3 Accounts and keys (manual).** LiveKit Cloud, Gemini, a second LLM provider, Sarvam,
   Shopify dev store + custom app token, Razorpay test keys. `make check-env` pings each.
   *Done when:* every API answers.
 
