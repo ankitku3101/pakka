@@ -1,0 +1,20 @@
+# secrets
+.env
+.env.*
+
+# python
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# node
+node_modules/
+.next/
+
+# audio (never in git)
+*.wav
+*.mp3
+*.ogg
+*.flac
