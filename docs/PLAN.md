@@ -22,7 +22,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
   `unit_tests/` + `integration_tests/` + `cassettes/`), `web/` (Next.js, eslint, vitest),
   `.python-version`, `packageManager` in web's package.json, root Makefile.
   *Done when:* `make setup lint test` passes locally.
-- [ ] **0.1b One image, three processes.** `backend/Dockerfile`; `pakka.entrypoints.{api,agent,jobs}`
+- [x] **0.1b One image, three processes.** `backend/Dockerfile`; `pakka.entrypoints.{api,agent,jobs}`
   as thin starters; `settings.py` (pydantic-settings) fails fast on missing env vars;
   `infra/docker-compose.yml` runs db + api + agent + jobs from the same image; `/healthz` on the API.
   *Done when:* `make dev` starts everything; removing an env var stops startup with a clear error.

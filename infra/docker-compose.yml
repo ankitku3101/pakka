@@ -1,0 +1,36 @@
+# Local dev only. Credentials here are throwaway; real keys come from .env (PLAN 0.3).
+name: pakka
+
+x-backend: &backend
+  build: ../backend
+  image: pakka-backend:dev
+  init: true  # python as PID 1 ignores SIGTERM; tini forwards it
+  environment:
+    DATABASE_URL: postgresql://pakka:pakka@db:5432/pakka
+  depends_on: [db]
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: pakka
+      POSTGRES_PASSWORD: pakka
+      POSTGRES_DB: pakka
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  api:
+    <<: *backend
+    command: python -m pakka.entrypoints.api
+    ports: ["8000:8000"]
+
+  agent:
+    <<: *backend
+    command: python -m pakka.entrypoints.agent
+
+  jobs:
+    <<: *backend
+    command: python -m pakka.entrypoints.jobs
+
+volumes:
+  pgdata:
