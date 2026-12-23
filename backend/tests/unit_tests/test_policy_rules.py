@@ -6,6 +6,7 @@ from pakka.contracts.order import Fulfillment, Order
 from pakka.contracts.policy import Decision
 from pakka.policy.rules import (
     IST,
+    agent_may_continue,
     calling_hours,
     retry,
     return_eligibility,
@@ -74,6 +75,8 @@ def test_strictest_rule_wins_and_keeps_every_reason(
             True,
             "return_window_open",
         ),
+        # one parcel delivered, one still in transit: the window runs from the delivered one
+        (("2026-12-01 10:00", None), "2026-12-08 10:00", True, "return_window_open"),
         # month and year boundaries
         (("2026-12-28 10:00",), "2027-01-04 10:00", True, "return_window_open"),
         (("2026-12-28 10:00",), "2027-01-05 10:00", False, "return_window_closed"),
@@ -130,8 +133,38 @@ def test_retry_allows_two_retries_after_the_first_call(
     assert retry(attempts_made) == Decision(allowed=allowed, reasons=[reason])
 
 
-def test_outbound_retry_needs_retries_left_and_calling_hours() -> None:
-    late = strictest(retry(1), calling_hours(at("2026-12-01 22:00")))
-    assert late == Decision(
-        allowed=False, reasons=["retries_left", "outside_calling_hours"]
+@pytest.mark.parametrize(
+    ("asked_for_human", "caller_angry", "times_unsure", "out_of_policy", "expected"),
+    [
+        (False, False, 0, False, ["no_escalation_trigger"]),
+        (False, False, 1, False, ["no_escalation_trigger"]),
+        (True, False, 0, False, ["asked_for_human"]),
+        (False, True, 0, False, ["caller_angry"]),
+        (False, False, 2, False, ["unsure_twice"]),
+        (False, False, 3, False, ["unsure_twice"]),
+        (False, False, 0, True, ["out_of_policy"]),
+        (
+            True,
+            True,
+            2,
+            True,
+            ["asked_for_human", "caller_angry", "unsure_twice", "out_of_policy"],
+        ),
+    ],
+)
+def test_agent_may_continue_unless_an_escalation_trigger_fires(
+    asked_for_human: bool,
+    caller_angry: bool,
+    times_unsure: int,
+    out_of_policy: bool,
+    expected: list[str],
+) -> None:
+    decision = agent_may_continue(
+        asked_for_human=asked_for_human,
+        caller_angry=caller_angry,
+        times_unsure=times_unsure,
+        out_of_policy=out_of_policy,
+    )
+    assert decision == Decision(
+        allowed=expected == ["no_escalation_trigger"], reasons=expected
     )

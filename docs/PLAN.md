@@ -44,7 +44,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
 - [x] **1.1 Order store (manual: test checkouts).** `OrderStore` protocol, `LocalOrderStore` (tests), `ShopifyOrderStore`
   (get order, tag, note, update address). Place 10 real test checkouts on the dev store.
   *Done when:* unit tests pass; an integration test reads and tags a real dev-store order.
-- [ ] **1.2 Policy rules.** Pure functions: return eligibility, calling hours,
+- [x] **1.2 Policy rules.** Pure functions: return eligibility, calling hours,
   retries, escalation triggers, "strictest rule wins", all reasons recorded.
   *Done when:* table-driven tests cover every rule and edge date.
 - [ ] **1.3 Tools.** `get_order_status`, `check_return_eligibility`, `create_return_request`,
