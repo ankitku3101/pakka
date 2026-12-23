@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, Field, model_validator
 
 from pakka.contracts.order import Fulfillment
+from pakka.contracts.policy import EscalationReason
 
 # [0-9], not \d: \d also matches Devanagari digits from Hindi speech-to-text
 OrderNumber = Annotated[
@@ -67,3 +68,12 @@ class CodOutcomeArgs(BaseModel):
 class OrderUpdated(BaseModel):
     number: str
     tags: list[str]
+
+
+class EscalateArgs(BaseModel):
+    reason: EscalationReason
+    summary: str = Field(min_length=1, max_length=2000)
+
+
+class Ticket(BaseModel):
+    id: int
