@@ -21,7 +21,7 @@ ORDER_FIELDS = """
 id name createdAt phone displayFinancialStatus displayFulfillmentStatus
 fulfillments(first: 10) { displayStatus estimatedDeliveryAt deliveredAt }
 paymentGatewayNames
-totalPriceSet { shopMoney { amount currencyCode } }
+currentTotalPriceSet { shopMoney { amount currencyCode } }
 tags note
 shippingAddress {
   firstName lastName address1 address2 city provinceCode zip countryCode: countryCodeV2 phone
@@ -57,7 +57,7 @@ def order_from_node(node: dict[str, Any]) -> Order:
                 for f in node["fulfillments"]
             ],
             "payment_gateways": node["paymentGatewayNames"],
-            "total_paise": to_paise(node["totalPriceSet"]["shopMoney"]),
+            "total_paise": to_paise(node["currentTotalPriceSet"]["shopMoney"]),
             "tags": node["tags"],
             "note": node["note"],
             "shipping_address": address
