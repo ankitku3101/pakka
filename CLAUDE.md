@@ -49,7 +49,7 @@ Voice agent for Indian D2C Shopify brands: order help, COD confirmation, pay on 
 - `unit_tests/` have no network and no DB.
 - Don't add dependencies without asking. Say what and why.
 - Never read, print or commit `.env`, keys or audio files.
-- Work on a branch. Small commits, one logical change each. Don't push or merge without asking.
+- One branch and one PR per PLAN.md phase, not per milestone. Inside it, small commits, one logical change each (contract, store, tests, wiring), so bisect and revert stay easy. Don't push or merge without asking.
 - Manual steps (accounts and keys, test checkouts, voice recordings, real questions from people): prepare what you can, then tell me exactly what to do. Never fake real data with generated data.
 
 ## Commands (repo root)
