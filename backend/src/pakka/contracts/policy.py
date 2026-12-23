@@ -1,4 +1,10 @@
+from typing import Literal
+
 from pydantic import BaseModel
+
+EscalationReason = Literal[
+    "asked_for_human", "caller_angry", "unsure_twice", "out_of_policy"
+]
 
 
 class Decision(BaseModel):

@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 
 from pakka.contracts.order import Order
-from pakka.contracts.policy import Decision
+from pakka.contracts.policy import Decision, EscalationReason
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")  # fixed offset: India has no DST
 RETURN_WINDOW_DAYS = 7  # IST calendar days after delivery
@@ -59,7 +59,7 @@ def agent_may_continue(
     *, asked_for_human: bool, caller_angry: bool, times_unsure: int, out_of_policy: bool
 ) -> Decision:
     """Denied means hand the call to a human, with every trigger that fired as a reason."""
-    triggers = {
+    triggers: dict[EscalationReason, bool] = {
         "asked_for_human": asked_for_human,
         "caller_angry": caller_angry,
         "unsure_twice": times_unsure >= UNSURE_LIMIT,
