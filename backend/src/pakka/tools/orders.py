@@ -12,7 +12,7 @@ from pakka.contracts.tools import (
     ReturnRequestArgs,
     UpdateAddressArgs,
 )
-from pakka.policy.rules import return_eligibility
+from pakka.policy.rules import in_ist, return_eligibility
 from pakka.stores.orders import OrderStore
 
 COD_GATEWAY = "Cash on Delivery (COD)"
@@ -38,12 +38,23 @@ def get_order_status(store: OrderStore, args: GetOrderStatusArgs) -> OrderStatus
     phones = [order.phone, address.phone if address else None]
     if not any(phone_matches(p, args.phone_last4) for p in phones):
         return None
+    # IST, because the reply reads these out as they are and Shopify gives UTC
+    deliveries = [
+        f.model_copy(
+            update={
+                "estimated_delivery_at": f.estimated_delivery_at
+                and in_ist(f.estimated_delivery_at),
+                "delivered_at": f.delivered_at and in_ist(f.delivered_at),
+            }
+        )
+        for f in order.fulfillments
+    ]
     return OrderStatus(
         number=order.number,
-        created_at=order.created_at,
+        created_at=in_ist(order.created_at),
         financial_status=order.financial_status,
         fulfillment_status=order.fulfillment_status,
-        deliveries=order.fulfillments,
+        deliveries=deliveries,
         cash_on_delivery=COD_GATEWAY in order.payment_gateways,
         total_paise=order.total_paise,
     )
