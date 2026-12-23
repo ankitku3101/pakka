@@ -9,35 +9,16 @@ import hmac
 import json
 import time
 import urllib.parse
-import urllib.request
 from collections.abc import Callable
 from urllib.error import HTTPError
 
 import psycopg
 from pydantic import ValidationError
 
+from pakka.http import TIMEOUT_S, http
 from pakka.settings import Settings
 
 SHOPIFY_API_VERSION = "2026-10"
-TIMEOUT_S = 10
-
-
-def http(
-    url: str,
-    *,
-    method: str = "GET",
-    headers: dict[str, str] | None = None,
-    body: bytes | None = None,
-) -> bytes:
-    request = urllib.request.Request(
-        url, data=body, method=method, headers=headers or {}
-    )
-    request.add_header(
-        "User-Agent", "pakka-check-env"
-    )  # some APIs block urllib's default agent
-    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
-        body_bytes: bytes = response.read()
-        return body_bytes
 
 
 def livekit_token(api_key: str, api_secret: str, now: int) -> str:
