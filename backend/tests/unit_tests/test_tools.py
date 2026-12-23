@@ -86,6 +86,8 @@ def test_order_without_any_phone_never_matches() -> None:
         {"number": "1001", "phone_last4": "123"},
         {"number": "1001", "phone_last4": "12345"},
         {"number": "1001", "phone_last4": "12a4"},
+        {"number": "1001", "phone_last4": "१२३४"},  # Devanagari digits
+        {"number": "१००१", "phone_last4": "1234"},
     ],
 )
 def test_get_order_status_args_are_validated(args: dict[str, str]) -> None:
@@ -139,6 +141,7 @@ def test_update_address_without_an_old_address_defaults_to_india() -> None:
         {"number": "1001"},  # nothing to change
         {"number": "1001", "zip": "41100"},
         {"number": "1001", "zip": "011001"},  # PIN codes never start with 0
+        {"number": "1001", "zip": "४११००१"},
         {"number": "1001", "province_code": "Maharashtra"},
         {"number": "1001", "address1": ""},
     ],
@@ -169,3 +172,28 @@ def test_set_cod_outcome_rejects_unknown_outcomes() -> None:
 def test_write_tools_on_unknown_order(store: LocalOrderStore) -> None:
     with pytest.raises(LookupError):
         create_return_request(store, ReturnRequestArgs(number="9999", reason="x"))
+
+
+class NoteFailsOnce(LocalOrderStore):
+    failed = False
+
+    def add_note(self, order_id: str, note: str) -> Order:
+        if not self.failed:
+            self.failed = True
+            raise ConnectionError("Shopify timed out")
+        return super().add_note(order_id, note)
+
+
+def test_retry_after_a_failed_note_writes_tag_and_note_once() -> None:
+    store = NoteFailsOnce([ORDER])
+    args = CodOutcomeArgs(number="1001", outcome="confirmed")
+    with pytest.raises(ConnectionError):
+        set_cod_outcome(store, args)
+    assert store.orders[ORDER.id].tags == ["pakka:confirmed"]  # tag landed first
+    set_cod_outcome(store, args)
+    order = store.orders[ORDER.id]
+    assert order.tags == ["pakka:confirmed"]
+    assert (
+        order.note
+        == "Leave at the gate\nPakka: COD confirmation call outcome: confirmed"
+    )

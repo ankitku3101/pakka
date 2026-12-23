@@ -5,7 +5,6 @@ from pakka.contracts.order import Address, Order
 from pakka.contracts.policy import Decision
 from pakka.contracts.tools import (
     CodOutcomeArgs,
-    DeliveryStatus,
     GetOrderStatusArgs,
     OrderNumberArgs,
     OrderStatus,
@@ -44,7 +43,7 @@ def get_order_status(store: OrderStore, args: GetOrderStatusArgs) -> OrderStatus
         created_at=order.created_at,
         financial_status=order.financial_status,
         fulfillment_status=order.fulfillment_status,
-        deliveries=[DeliveryStatus(**f.model_dump()) for f in order.fulfillments],
+        deliveries=order.fulfillments,
         cash_on_delivery=COD_GATEWAY in order.payment_gateways,
         total_paise=order.total_paise,
     )
@@ -58,9 +57,10 @@ def check_return_eligibility(
 
 def tag_and_note(store: OrderStore, number: str, tag: str, note: str) -> OrderUpdated:
     order = find_order(store, number)
-    store.add_note(order.id, note)
-    tagged = store.add_tag(order.id, tag)
-    return OrderUpdated(number=tagged.number, tags=tagged.tags)
+    # tag first: it is idempotent, so a retry after a failed note never double-writes
+    store.add_tag(order.id, tag)
+    noted = store.add_note(order.id, note)
+    return OrderUpdated(number=noted.number, tags=noted.tags)
 
 
 def create_return_request(store: OrderStore, args: ReturnRequestArgs) -> OrderUpdated:

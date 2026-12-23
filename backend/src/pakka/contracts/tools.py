@@ -5,22 +5,21 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 
-OrderNumber = Annotated[str, Field(pattern=r"^\d+$", description='Digits only: "1001"')]
+from pakka.contracts.order import Fulfillment
+
+# [0-9], not \d: \d also matches Devanagari digits from Hindi speech-to-text
+OrderNumber = Annotated[
+    str, Field(pattern=r"^[0-9]+$", description='Digits only: "1001"')
+]
 
 
 class GetOrderStatusArgs(BaseModel):
     number: OrderNumber
-    phone_last4: str = Field(pattern=r"^\d{4}$")
+    phone_last4: str = Field(pattern=r"^[0-9]{4}$")
 
 
 class OrderNumberArgs(BaseModel):
     number: OrderNumber
-
-
-class DeliveryStatus(BaseModel):
-    status: str | None
-    estimated_delivery_at: datetime | None
-    delivered_at: datetime | None
 
 
 class OrderStatus(BaseModel):
@@ -30,7 +29,7 @@ class OrderStatus(BaseModel):
     created_at: datetime
     financial_status: str | None
     fulfillment_status: str
-    deliveries: list[DeliveryStatus]
+    deliveries: list[Fulfillment]
     cash_on_delivery: bool
     total_paise: int
 
@@ -48,7 +47,7 @@ class UpdateAddressArgs(BaseModel):
     address2: str | None = Field(default=None, max_length=200)
     city: str | None = Field(default=None, min_length=1, max_length=100)
     province_code: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
-    zip: str | None = Field(default=None, pattern=r"^[1-9]\d{5}$")  # Indian PIN code
+    zip: str | None = Field(default=None, pattern=r"^[1-9][0-9]{5}$")  # Indian PIN code
 
     @model_validator(mode="after")
     def something_changes(self) -> Self:
