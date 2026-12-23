@@ -55,14 +55,14 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
   (read-back) → execute tool → respond. LLM has no direct tool access. Register in `langgraph.json`.
   *Done when:* a test proves an LLM-proposed write is blocked when policy denies it or the caller
   hasn't confirmed; the graph opens in LangGraph Studio.
-- [ ] **1.5 LLM fallback + checkpointing.** Chat model with fallback to the second provider on
+- [x] **1.5 LLM fallback + checkpointing.** Chat model with fallback to the second provider on
   error/timeout; Postgres checkpointer (thread = call id).
   *Done when:* a test kills the primary mid-conversation and the graph continues; a restarted
   process resumes a thread.
-- [ ] **1.6 Grounding check.** Flags any number in a reply not present in tool results;
+- [x] **1.6 Grounding check.** Flags any number in a reply not present in tool results;
   regenerate once, then safe fallback reply.
   *Done when:* unit tests with crafted replies pass.
-- [ ] **1.7 `make chat`.** Terminal conversation with the F1 graph.
+- [x] **1.7 `make chat`.** Terminal conversation with the F1 graph.
   *Done when:* status, return, refusal and escalation work in Hinglish in the terminal.
 
 ## Phase 2 — Retrieval

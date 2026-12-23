@@ -1,4 +1,4 @@
-.PHONY: setup check-env dev studio migrate gen-types types-in-sync lint lint-backend lint-web test test-backend test-web
+.PHONY: setup check-env dev studio chat migrate gen-types types-in-sync lint lint-backend lint-web test test-backend test-web
 
 # local compose db by default; an env var you set wins (CI sets its own)
 export DATABASE_URL ?= postgresql://pakka:pakka@localhost:5433/pakka
@@ -21,6 +21,11 @@ dev:
 # LangGraph Studio on the F1 graph (backend/langgraph.json)
 studio:
 	uv --directory backend run langgraph dev
+
+# talk to the F1 graph in the terminal: real LLMs, dev store, Postgres checkpoints
+# PYTHONUTF8: piped output on Windows is cp1252, which can't print Hindi or ₹
+chat:
+	PYTHONUTF8=1 uv --directory backend run python -m pakka.chat
 
 migrate:
 	uv --directory backend run python -m pakka.db.migrate

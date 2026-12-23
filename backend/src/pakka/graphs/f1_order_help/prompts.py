@@ -15,6 +15,15 @@ ask for the order number and the last 4 digits of the phone number on the order.
 Facts:
 {facts}"""
 
+# the first thing every call hears (SPEC §5 rule 1: says it is an AI assistant)
+GREETING = (
+    "Namaste, main Pakka hoon, is store ka AI assistant. Aapka order number aur order wale "
+    "phone number ke last 4 digits bataiye."
+)
+
+# said when a reply twice has a number the facts don't back (policy/grounding.py)
+SAFE_REPLY = "Maaf kijiye, yeh detail abhi confirm nahi ho paayi. Kya aap apna sawaal dobara bolenge?"
+
 # read-backs are fixed text, not LLM output, so what the caller confirms is exactly what runs
 READ_BACK = {
     "create_return_request": (

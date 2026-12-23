@@ -63,6 +63,16 @@ def test_get_order_status_with_either_phone(store: LocalOrderStore, last4: str) 
     assert "phone" not in status.model_dump() and "address" not in str(status)
 
 
+def test_get_order_status_times_are_in_ist(store: LocalOrderStore) -> None:
+    status = get_order_status(
+        store, GetOrderStatusArgs(number="1001", phone_last4="1234")
+    )
+    assert status is not None
+    json = status.model_dump(mode="json")
+    assert json["created_at"] == "2026-11-28T05:30:00+05:30"
+    assert json["deliveries"][0]["delivered_at"] == "2026-12-01T05:30:00+05:30"
+
+
 @pytest.mark.parametrize(("number", "last4"), [("1001", "0000"), ("9999", "1234")])
 def test_wrong_phone_and_unknown_order_look_the_same(
     store: LocalOrderStore, number: str, last4: str

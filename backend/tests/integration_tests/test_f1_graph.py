@@ -1,5 +1,7 @@
 """PLAN 1.4 Done when: an LLM-proposed write is blocked when policy denies it or the caller
-hasn't confirmed. The LLM is a scripted fake; the gate, tools and DB logging are real."""
+hasn't confirmed. The LLM is a scripted fake; the gate, tools and DB logging are real.
+PLAN 1.5 Done when: the primary LLM dies mid-call and the graph continues; a restarted
+process resumes a thread from the Postgres checkpointer."""
 
 import json
 from collections.abc import Sequence
@@ -8,12 +10,17 @@ from typing import Any
 
 import psycopg
 import pytest
+from langchain_core.language_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
+from langchain_core.outputs import ChatResult
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.postgres import PostgresSaver
 
 from pakka.contracts.order import Fulfillment, Order
-from pakka.graphs.f1_order_help.graph import build_graph
+from pakka.graphs.f1_order_help.brain import ChatBrain
+from pakka.graphs.f1_order_help.graph import build_graph, postgres_checkpointer
 from pakka.graphs.f1_order_help.state import Understanding
+from pakka.settings import DbSettings
 from pakka.stores.orders import LocalOrderStore
 from pakka.tools import tickets
 from pakka.tools.run import ToolContext
@@ -261,3 +268,57 @@ def test_a_store_outage_in_the_gate_refuses_without_ending_the_call(
         "order_lookup_failed",
     ]
     assert call.tickets() == []  # an outage is not "out of policy"
+
+
+class FakeChatModel(GenericFakeChatModel):
+    """Answers from `messages`; raises once `dead`. Structured output comes as a tool call."""
+
+    dead: bool = False
+
+    def bind_tools(self, *args: Any, **kwargs: Any) -> Any:
+        return self
+
+    def _generate(self, *args: Any, **kwargs: Any) -> ChatResult:
+        if self.dead:
+            raise TimeoutError("primary timed out")
+        return super()._generate(*args, **kwargs)
+
+
+def understood(u: Understanding) -> AIMessage:
+    return AIMessage(
+        "", tool_calls=[{"name": "Understanding", "args": u.model_dump(), "id": "1"}]
+    )
+
+
+def test_fallback_takes_over_when_the_primary_dies_mid_call(
+    tx: psycopg.Connection,
+) -> None:
+    primary = FakeChatModel(messages=iter([understood(STATUS_1001), AIMessage("p")]))
+    fallback = FakeChatModel(
+        messages=iter([understood(RETURN), understood(HAAN), AIMessage("f")])
+    )
+    call = Call(tx)
+    call.graph = build_graph(ChatBrain(primary, fallback), InMemorySaver())
+    assert call.say("order 1001, 1234") == "p"
+    primary.dead = True
+    assert call.say("return karna hai").startswith("Order 1001 ke liye return")
+    assert call.say("haan") == "f"
+    assert call.store.orders[RECENT.id].tags == ["pakka:return-requested"]
+
+
+def test_a_restarted_process_resumes_the_thread(tx: psycopg.Connection) -> None:
+    url = DbSettings().database_url
+    call = Call(tx, STATUS_1001, RETURN, HAAN)
+    try:
+        with psycopg.connect(url, autocommit=True) as conn:
+            call.graph = build_graph(call.brain, postgres_checkpointer(conn))
+            call.say("order 1001, 1234")
+            call.say("return karna hai")
+        # the new "process" shares nothing with the old one but the thread id
+        with psycopg.connect(url, autocommit=True) as conn:
+            call.graph = build_graph(call.brain, postgres_checkpointer(conn))
+            call.say("haan")
+        assert call.store.orders[RECENT.id].tags == ["pakka:return-requested"]
+    finally:
+        with PostgresSaver.from_conn_string(url) as saver:
+            saver.delete_thread(str(call.ctx.call_id))
