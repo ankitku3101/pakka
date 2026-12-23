@@ -18,7 +18,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 
 from pakka.contracts.order import Fulfillment, Order
 from pakka.graphs.f1_order_help.brain import ChatBrain
-from pakka.graphs.f1_order_help.graph import build_graph
+from pakka.graphs.f1_order_help.graph import build_graph, postgres_checkpointer
 from pakka.graphs.f1_order_help.state import Understanding
 from pakka.settings import DbSettings
 from pakka.stores.orders import LocalOrderStore
@@ -310,13 +310,13 @@ def test_a_restarted_process_resumes_the_thread(tx: psycopg.Connection) -> None:
     url = DbSettings().database_url
     call = Call(tx, STATUS_1001, RETURN, HAAN)
     try:
-        with PostgresSaver.from_conn_string(url) as saver:
-            call.graph = build_graph(call.brain, saver)
+        with psycopg.connect(url, autocommit=True) as conn:
+            call.graph = build_graph(call.brain, postgres_checkpointer(conn))
             call.say("order 1001, 1234")
             call.say("return karna hai")
         # the new "process" shares nothing with the old one but the thread id
-        with PostgresSaver.from_conn_string(url) as saver:
-            call.graph = build_graph(call.brain, saver)
+        with psycopg.connect(url, autocommit=True) as conn:
+            call.graph = build_graph(call.brain, postgres_checkpointer(conn))
             call.say("haan")
         assert call.store.orders[RECENT.id].tags == ["pakka:return-requested"]
     finally:
