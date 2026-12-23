@@ -21,3 +21,6 @@ node_modules/
 *.mp3
 *.ogg
 *.flac
+
+# LangGraph Studio dev server state (make studio)
+.langgraph_api/

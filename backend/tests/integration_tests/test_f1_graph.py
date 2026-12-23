@@ -1,0 +1,263 @@
+"""PLAN 1.4 Done when: an LLM-proposed write is blocked when policy denies it or the caller
+hasn't confirmed. The LLM is a scripted fake; the gate, tools and DB logging are real."""
+
+import json
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
+
+import psycopg
+import pytest
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
+from langgraph.checkpoint.memory import InMemorySaver
+
+from pakka.contracts.order import Fulfillment, Order
+from pakka.graphs.f1_order_help.graph import build_graph
+from pakka.graphs.f1_order_help.state import Understanding
+from pakka.stores.orders import LocalOrderStore
+from pakka.tools import tickets
+from pakka.tools.run import ToolContext
+
+NOW = datetime(2026, 12, 20, 6, tzinfo=UTC)
+
+
+def order(number: str, delivered: datetime) -> Order:
+    return Order(
+        id=f"gid://shopify/Order/{number}",
+        number=number,
+        created_at=datetime(2026, 11, 1, tzinfo=UTC),
+        phone="+919000001234",
+        financial_status="PAID",
+        fulfillment_status="FULFILLED",
+        fulfillments=[Fulfillment(status="DELIVERED", delivered_at=delivered)],
+        total_paise=49900,
+    )
+
+
+RECENT = order("1001", datetime(2026, 12, 17, tzinfo=UTC))  # return window open
+OLD = order("1002", datetime(2026, 11, 20, tzinfo=UTC))  # window closed
+
+STATUS_1001 = Understanding(
+    intent="order_status", order_number="1001", phone_last4="1234"
+)
+STATUS_1002 = Understanding(
+    intent="order_status", order_number="1002", phone_last4="1234"
+)
+RETURN = Understanding(intent="return", return_reason="Wrong size")
+HAAN = Understanding(intent="other", caller_said="haan")
+NAA = Understanding(intent="other", caller_said="naa")
+
+
+class ScriptedBrain:
+    """Plays the LLM: returns the next scripted Understanding, and records the facts it got."""
+
+    def __init__(self, *turns: Understanding) -> None:
+        self.turns = list(turns)
+        self.facts: list[dict[str, Any]] = []
+
+    def understand(self, messages: Sequence[AnyMessage]) -> Understanding:
+        return self.turns.pop(0)
+
+    def reply(self, messages: Sequence[AnyMessage], facts: str) -> str:
+        self.facts.append(json.loads(facts))
+        return "ok"
+
+
+class Call:
+    def __init__(self, tx: psycopg.Connection, *turns: Understanding) -> None:
+        row = tx.execute(
+            "INSERT INTO calls (flow) VALUES ('f1_order_help') RETURNING id"
+        ).fetchone()
+        assert row is not None
+        self.store = LocalOrderStore([RECENT, OLD])
+        self.ctx = ToolContext(
+            store=self.store, conn=tx, call_id=row[0], now=lambda: NOW
+        )
+        self.brain = ScriptedBrain(*turns)
+        self.graph = build_graph(self.brain, InMemorySaver())
+        self.config: Any = {"configurable": {"thread_id": str(self.ctx.call_id)}}
+
+    def say(self, text: str) -> str:
+        out = self.graph.invoke(
+            {"messages": [HumanMessage(text)]}, self.config, context=self.ctx
+        )
+        last = out["messages"][-1]
+        assert isinstance(last, AIMessage)
+        return last.text
+
+    def rows(self, sql: str) -> list[tuple[Any, ...]]:
+        return self.ctx.conn.execute(sql, (self.ctx.call_id,)).fetchall()
+
+    def tools_run(self) -> list[str]:
+        return [
+            r[0]
+            for r in self.rows(
+                "SELECT name FROM tool_calls WHERE call_id = %s ORDER BY id"
+            )
+        ]
+
+    def decisions(self) -> list[tuple[Any, ...]]:
+        return self.rows(
+            "SELECT action, allowed, reasons FROM policy_decisions WHERE call_id = %s ORDER BY id"
+        )
+
+    def tickets(self) -> list[tuple[Any, ...]]:
+        return self.rows("SELECT reason FROM tickets WHERE call_id = %s")
+
+
+def test_status_verifies_the_caller(tx: psycopg.Connection) -> None:
+    call = Call(tx, STATUS_1001)
+    call.say("mera order 1001, last 4 digits 1234")
+    assert call.graph.get_state(call.config).values["verified_number"] == "1001"
+    assert call.brain.facts[0]["result"]["number"] == "1001"
+    assert call.tools_run() == ["get_order_status"]
+
+
+def test_write_waits_for_haan(tx: psycopg.Connection) -> None:
+    call = Call(tx, STATUS_1001, RETURN, HAAN)
+    call.say("order 1001, 1234")
+    read_back = call.say("return karna hai, size galat hai")
+    assert (
+        read_back
+        == "Order 1001 ke liye return request banaun? Reason: Wrong size. Haan ya naa?"
+    )
+    assert call.store.orders[RECENT.id].tags == []  # nothing written before "haan"
+    assert "create_return_request" not in call.tools_run()
+    call.say("haan")
+    assert call.store.orders[RECENT.id].tags == ["pakka:return-requested"]
+    assert call.tools_run() == ["get_order_status", "create_return_request"]
+
+
+def test_naa_cancels_and_a_later_haan_runs_nothing(tx: psycopg.Connection) -> None:
+    call = Call(tx, STATUS_1001, RETURN, NAA, HAAN)
+    call.say("order 1001, 1234")
+    call.say("return karna hai")
+    call.say("naa")
+    call.say("haan")
+    assert call.store.orders[RECENT.id].tags == []
+    assert call.tools_run() == ["get_order_status"]
+
+
+def test_policy_denial_blocks_the_write_and_escalates(tx: psycopg.Connection) -> None:
+    call = Call(tx, STATUS_1002, RETURN, HAAN)
+    call.say("order 1002, 1234")
+    call.say("return karna hai")
+    call.say("haan")  # a "haan" can't push a denied write through
+    assert call.store.orders[OLD.id].tags == []
+    assert "create_return_request" not in call.tools_run()
+    assert (
+        "create_return_request",
+        False,
+        ["caller_verified", "return_window_closed"],
+    ) in (call.decisions())
+    assert call.tickets() == [("out_of_policy",)]
+    assert call.brain.facts[1]["decision"]["reasons"] == [
+        "caller_verified",
+        "return_window_closed",
+    ]
+
+
+def test_unverified_caller_cannot_write(tx: psycopg.Connection) -> None:
+    call = Call(tx, Understanding(intent="return", order_number="1001"), HAAN)
+    call.say("order 1001 return karna hai")
+    call.say("haan")
+    assert call.store.orders[RECENT.id].tags == []
+    assert call.tools_run() == []
+    assert call.decisions()[0] == (
+        "create_return_request",
+        False,
+        ["caller_not_verified"],
+    )
+
+
+def test_verified_for_one_order_cannot_write_another(tx: psycopg.Connection) -> None:
+    other = Understanding(intent="return", order_number="1002", return_reason="x")
+    call = Call(tx, STATUS_1001, other, HAAN)
+    call.say("order 1001, 1234")
+    call.say("1002 return karna hai")
+    call.say("haan")
+    assert call.store.orders[OLD.id].tags == []
+    assert call.tools_run() == ["get_order_status"]
+
+
+@pytest.mark.parametrize(
+    ("turns", "reason"),
+    [
+        ((Understanding(intent="other", asked_for_human=True),) * 2, "asked_for_human"),
+        ((Understanding(intent="other", caller_angry=True),) * 2, "caller_angry"),
+        ((Understanding(intent="other", unsure=True),) * 3, "unsure_twice"),
+    ],
+)
+def test_escalates_once_per_call(
+    tx: psycopg.Connection, turns: tuple[Understanding, ...], reason: str
+) -> None:
+    call = Call(tx, *turns)
+    for _ in turns:
+        call.say("...")
+    assert call.tickets() == [(reason,)]
+
+
+def test_angry_haan_escalates_and_the_reply_is_not_told_the_write_was_allowed(
+    tx: psycopg.Connection,
+) -> None:
+    angry_haan = Understanding(intent="other", caller_said="haan", caller_angry=True)
+    call = Call(tx, STATUS_1001, RETURN, angry_haan)
+    call.say("order 1001, 1234")
+    call.say("return karna hai")
+    call.say("haan! kitni der lagaoge")
+    assert call.store.orders[RECENT.id].tags == []  # escalation replaces the write
+    assert call.tickets() == [("caller_angry",)]
+    assert call.brain.facts[-1]["decision"] == {
+        "allowed": False,
+        "reasons": ["caller_angry"],
+    }
+    assert ("agent_may_continue", False, ["caller_angry"]) in call.decisions()
+
+
+def test_a_failed_ticket_is_retried_on_the_next_trigger(
+    tx: psycopg.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = tickets.escalate_to_human
+    attempts = 0
+
+    def fails_once(*args: Any) -> Any:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise ConnectionError("db hiccup")
+        return real(*args)
+
+    monkeypatch.setattr(tickets, "escalate_to_human", fails_once)
+    human = Understanding(intent="other", asked_for_human=True)
+    call = Call(tx, human, human)
+    call.say("insaan se baat karao")
+    call.say("insaan se baat karao")
+    assert call.tickets() == [("asked_for_human",)]
+
+
+class StoreGoesDown(LocalOrderStore):
+    down = False
+
+    def get_order(self, number: str) -> Order | None:
+        if self.down:
+            raise ConnectionError("Shopify timed out")
+        return super().get_order(number)
+
+
+def test_a_store_outage_in_the_gate_refuses_without_ending_the_call(
+    tx: psycopg.Connection,
+) -> None:
+    call = Call(tx, STATUS_1001, RETURN)
+    store = StoreGoesDown([RECENT, OLD])
+    call.store = store
+    call.ctx = ToolContext(
+        store=store, conn=tx, call_id=call.ctx.call_id, now=lambda: NOW
+    )
+    call.say("order 1001, 1234")
+    store.down = True
+    assert call.say("return karna hai") == "ok"  # the caller still gets a reply
+    assert call.brain.facts[-1]["decision"]["reasons"] == [
+        "caller_verified",
+        "order_lookup_failed",
+    ]
+    assert call.tickets() == []  # an outage is not "out of policy"
