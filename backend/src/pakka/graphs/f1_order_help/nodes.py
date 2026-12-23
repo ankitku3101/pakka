@@ -6,8 +6,9 @@ from langgraph.runtime import Runtime
 
 from pakka.contracts.policy import Proposal
 from pakka.graphs.f1_order_help.brain import Brain
-from pakka.graphs.f1_order_help.prompts import READ_BACK
+from pakka.graphs.f1_order_help.prompts import READ_BACK, REPLY, SAFE_REPLY
 from pakka.graphs.f1_order_help.state import F1State
+from pakka.policy.grounding import ungrounded_numbers
 from pakka.tools.run import ToolContext, run_tool
 
 
@@ -83,7 +84,17 @@ def respond(state: F1State, brain: Brain) -> dict[str, Any]:
     facts = {
         "verified_order": state.get("verified_number"),
         "action": proposal.tool if proposal else None,
+        # so "order 1005 nahi mila" passes the grounding check; the phone digits stay out
+        "asked_order": proposal.args.get("number") if proposal else None,
         "decision": decision.model_dump() if decision else None,
         "result": state.get("result"),
     }
-    return {"messages": [AIMessage(brain.reply(state["messages"], json.dumps(facts)))]}
+    facts_json = json.dumps(facts)
+    given = REPLY.format(facts=facts_json)
+    for _ in range(2):  # the first try, then one regeneration
+        reply = brain.reply(state["messages"], facts_json)
+        if not ungrounded_numbers(reply, given):
+            break
+    else:
+        reply = SAFE_REPLY
+    return {"messages": [AIMessage(reply)]}

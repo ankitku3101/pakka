@@ -59,7 +59,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
   error/timeout; Postgres checkpointer (thread = call id).
   *Done when:* a test kills the primary mid-conversation and the graph continues; a restarted
   process resumes a thread.
-- [ ] **1.6 Grounding check.** Flags any number in a reply not present in tool results;
+- [x] **1.6 Grounding check.** Flags any number in a reply not present in tool results;
   regenerate once, then safe fallback reply.
   *Done when:* unit tests with crafted replies pass.
 - [ ] **1.7 `make chat`.** Terminal conversation with the F1 graph.
