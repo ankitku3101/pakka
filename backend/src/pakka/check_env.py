@@ -17,8 +17,7 @@ from pydantic import ValidationError
 
 from pakka.http import TIMEOUT_S, http
 from pakka.settings import Settings
-
-SHOPIFY_API_VERSION = "2026-10"
+from pakka.stores.shopify import SHOPIFY_API_VERSION
 
 
 def livekit_token(api_key: str, api_secret: str, now: int) -> str:

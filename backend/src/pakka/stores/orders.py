@@ -20,7 +20,9 @@ class OrderStore(Protocol):
         """Appends to the order's note; never overwrites what the merchant wrote."""
         ...
 
-    def update_address(self, order_id: str, address: Address) -> Order: ...
+    def update_address(self, order_id: str, address: Address) -> Order:
+        """Replaces the whole shipping address; unset fields are cleared."""
+        ...
 
 
 class LocalOrderStore:
