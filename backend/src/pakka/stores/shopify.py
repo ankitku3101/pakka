@@ -91,7 +91,7 @@ class ShopifyOrderStore:
             self._token_expires = time.monotonic() + reply["expires_in"] - 60
         return self._token
 
-    def _graphql(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
+    def graphql(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
         result = json.loads(
             http(
                 f"{self.base}/admin/api/{SHOPIFY_API_VERSION}/graphql.json",
@@ -111,7 +111,7 @@ class ShopifyOrderStore:
     def _mutate(
         self, mutation: str, variables: dict[str, Any], field: str, key: str
     ) -> Order:
-        payload = self._graphql(mutation, variables)[field]
+        payload = self.graphql(mutation, variables)[field]
         if payload["userErrors"]:
             raise RuntimeError(f"Shopify {field} failed: {payload['userErrors']}")
         return order_from_node(payload[key])
@@ -123,7 +123,7 @@ class ShopifyOrderStore:
             + ORDER_FIELDS
             + "} } }"
         )
-        nodes = self._graphql(query, {"q": f"name:{number}"})["orders"]["nodes"]
+        nodes = self.graphql(query, {"q": f"name:{number}"})["orders"]["nodes"]
         # search can be fuzzy; only an exact name match counts
         return next(
             (order_from_node(n) for n in nodes if n["name"] == f"#{number}"), None
@@ -148,7 +148,7 @@ class ShopifyOrderStore:
     def add_note(self, order_id: str, note: str) -> Order:
         # shortcut: read-then-write, so a merchant edit in between is lost; fine at demo volume
         query = "query($id: ID!) { order(id: $id) { note } }"
-        old = self._graphql(query, {"id": order_id})["order"]["note"]
+        old = self.graphql(query, {"id": order_id})["order"]["note"]
         return self._update({"id": order_id, "note": f"{old}\n{note}" if old else note})
 
     def update_address(self, order_id: str, address: Address) -> Order:

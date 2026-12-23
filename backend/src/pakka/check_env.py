@@ -94,7 +94,7 @@ def check_shopify(s: Settings) -> None:
         s.shopify_client_id,
         s.shopify_client_secret.get_secret_value(),
     )
-    store._graphql("{ shop { name } }", {})
+    store.graphql("{ shop { name } }", {})
 
 
 def check_razorpay(s: Settings) -> None:
