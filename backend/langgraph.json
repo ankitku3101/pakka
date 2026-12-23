@@ -1,0 +1,6 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "f1_order_help": "./src/pakka/graphs/f1_order_help/graph.py:make_graph"
+  }
+}

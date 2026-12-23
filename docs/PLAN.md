@@ -50,7 +50,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
 - [x] **1.3 Tools.** `get_order_status`, `check_return_eligibility`, `create_return_request`,
   `update_address`, `set_cod_outcome`, `escalate_to_human`. Each validated (Pydantic) and logged.
   *Done when:* unit tests pass.
-- [ ] **1.4 F1 graph.** `graphs/f1_order_help/{graph,state,nodes,prompts}.py`. LangGraph
+- [x] **1.4 F1 graph.** `graphs/f1_order_help/{graph,state,nodes,prompts}.py`. LangGraph
   `StateGraph`: understand → propose action → **policy gate node (plain code)** → confirm
   (read-back) → execute tool → respond. LLM has no direct tool access. Register in `langgraph.json`.
   *Done when:* a test proves an LLM-proposed write is blocked when policy denies it or the caller

@@ -5,15 +5,20 @@ The LLM (Brain) only reads and phrases. The gate in policy/ decides; only execut
 
 from functools import partial
 
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from pakka.graphs.f1_order_help import nodes
-from pakka.graphs.f1_order_help.brain import Brain
+from pakka.graphs.f1_order_help.brain import Brain, ChatBrain
 from pakka.graphs.f1_order_help.state import F1State
 from pakka.policy.gate import after_gate, gate
+from pakka.settings import Settings
 from pakka.tools.run import ToolContext
+
+# shortcut: one fixed model; the fallback to the second provider comes in PLAN 1.5
+GEMINI_MODEL = "gemini-3.5-flash"
 
 
 def build_graph(
@@ -34,3 +39,11 @@ def build_graph(
     g.add_edge("execute", "respond")
     g.add_edge("respond", END)
     return g.compile(checkpointer=checkpointer)
+
+
+def make_graph() -> CompiledStateGraph[F1State, ToolContext, F1State, F1State]:
+    """LangGraph Studio's entry point (`make studio`, langgraph.json)."""
+    model = ChatGoogleGenerativeAI(
+        model=GEMINI_MODEL, google_api_key=Settings().gemini_api_key
+    )
+    return build_graph(ChatBrain(model))
