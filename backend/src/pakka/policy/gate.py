@@ -60,15 +60,17 @@ def gate(state: F1State, runtime: Runtime[ToolContext]) -> dict[str, Any]:
     decision = None
     out_of_policy = False
     if proposal is not None:
-        identity = identity_check(proposal, state.get("verified_number"))
+        checks = [identity_check(proposal, state.get("verified_number"))]
         policy: list[Decision] = []
-        if identity.allowed:
-            needs_order = proposal.tool in WRITE_TOOLS
-            order = (
-                ctx.store.get_order(proposal.args["number"]) if needs_order else None
-            )
-            policy = policy_checks(proposal, order, ctx.now())
-        decision = strictest(identity, *policy)
+        if checks[0].allowed:
+            try:
+                needs_order = proposal.tool in WRITE_TOOLS
+                number = proposal.args["number"]
+                order = ctx.store.get_order(number) if needs_order else None
+                policy = policy_checks(proposal, order, ctx.now())
+            except Exception:  # noqa: BLE001 - a store outage refuses; it never ends the call
+                checks.append(Decision(allowed=False, reasons=["order_lookup_failed"]))
+        decision = strictest(*checks, *policy)
         out_of_policy = not all(d.allowed for d in policy)
         record(ctx, proposal.tool, decision)
     if state.get("escalated"):  # one ticket per call
@@ -82,7 +84,10 @@ def gate(state: F1State, runtime: Runtime[ToolContext]) -> dict[str, Any]:
     )
     if keep_going.allowed:
         return {"decision": decision}
-    record(ctx, "escalate_to_human", keep_going)
+    record(ctx, "agent_may_continue", keep_going)
+    if decision is None or decision.allowed:
+        # the allowed action won't run: tell the reply about the hand-off, not an approval
+        decision = keep_going
     reason = keep_going.reasons[0]
     summary = escalation_summary(state)[:2000]
     escalate = Proposal(

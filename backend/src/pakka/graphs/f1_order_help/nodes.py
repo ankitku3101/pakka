@@ -64,12 +64,14 @@ def execute(state: F1State, runtime: Runtime[ToolContext]) -> dict[str, Any]:
     proposal = state["proposal"]
     assert proposal is not None  # after_gate routes here only with a proposal
     update: dict[str, Any] = {"pending": None}
-    if proposal.tool == "escalate_to_human":
-        update["escalated"] = True
     try:
         result = run_tool(runtime.context, proposal.tool, proposal.args)
     except Exception:  # noqa: BLE001 - run_tool logged it; the caller hears a fallback
         return update | {"result": {"error": "tool_failed"}}
+    if proposal.tool == "escalate_to_human":
+        update["escalated"] = (
+            True  # only once the ticket exists, so a failed one is retried
+        )
     if proposal.tool == "get_order_status" and result is not None:
         update["verified_number"] = proposal.args["number"]
     return update | {"result": result.model_dump(mode="json") if result else None}

@@ -15,6 +15,7 @@ from pakka.contracts.order import Fulfillment, Order
 from pakka.graphs.f1_order_help.graph import build_graph
 from pakka.graphs.f1_order_help.state import Understanding
 from pakka.stores.orders import LocalOrderStore
+from pakka.tools import tickets
 from pakka.tools.run import ToolContext
 
 NOW = datetime(2026, 12, 20, 6, tzinfo=UTC)
@@ -194,3 +195,69 @@ def test_escalates_once_per_call(
     for _ in turns:
         call.say("...")
     assert call.tickets() == [(reason,)]
+
+
+def test_angry_haan_escalates_and_the_reply_is_not_told_the_write_was_allowed(
+    tx: psycopg.Connection,
+) -> None:
+    angry_haan = Understanding(intent="other", caller_said="haan", caller_angry=True)
+    call = Call(tx, STATUS_1001, RETURN, angry_haan)
+    call.say("order 1001, 1234")
+    call.say("return karna hai")
+    call.say("haan! kitni der lagaoge")
+    assert call.store.orders[RECENT.id].tags == []  # escalation replaces the write
+    assert call.tickets() == [("caller_angry",)]
+    assert call.brain.facts[-1]["decision"] == {
+        "allowed": False,
+        "reasons": ["caller_angry"],
+    }
+    assert ("agent_may_continue", False, ["caller_angry"]) in call.decisions()
+
+
+def test_a_failed_ticket_is_retried_on_the_next_trigger(
+    tx: psycopg.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = tickets.escalate_to_human
+    attempts = 0
+
+    def fails_once(*args: Any) -> Any:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise ConnectionError("db hiccup")
+        return real(*args)
+
+    monkeypatch.setattr(tickets, "escalate_to_human", fails_once)
+    human = Understanding(intent="other", asked_for_human=True)
+    call = Call(tx, human, human)
+    call.say("insaan se baat karao")
+    call.say("insaan se baat karao")
+    assert call.tickets() == [("asked_for_human",)]
+
+
+class StoreGoesDown(LocalOrderStore):
+    down = False
+
+    def get_order(self, number: str) -> Order | None:
+        if self.down:
+            raise ConnectionError("Shopify timed out")
+        return super().get_order(number)
+
+
+def test_a_store_outage_in_the_gate_refuses_without_ending_the_call(
+    tx: psycopg.Connection,
+) -> None:
+    call = Call(tx, STATUS_1001, RETURN)
+    store = StoreGoesDown([RECENT, OLD])
+    call.store = store
+    call.ctx = ToolContext(
+        store=store, conn=tx, call_id=call.ctx.call_id, now=lambda: NOW
+    )
+    call.say("order 1001, 1234")
+    store.down = True
+    assert call.say("return karna hai") == "ok"  # the caller still gets a reply
+    assert call.brain.facts[-1]["decision"]["reasons"] == [
+        "caller_verified",
+        "order_lookup_failed",
+    ]
+    assert call.tickets() == []  # an outage is not "out of policy"
