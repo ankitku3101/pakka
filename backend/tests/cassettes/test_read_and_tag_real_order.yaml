@@ -1,0 +1,322 @@
+interactions:
+- request:
+    body: grant_type=client_credentials
+    headers:
+      Connection:
+      - close
+      Content-Length:
+      - '125'
+      Content-Type:
+      - application/x-www-form-urlencoded
+      Host:
+      - pakka-dev-oyvtyqzw.myshopify.com
+      User-Agent:
+      - pakka
+    method: POST
+    uri: https://pakka-dev-oyvtyqzw.myshopify.com/admin/oauth/access_token
+  response:
+    body:
+      string: '{"access_token": "REDACTED", "scope": "write_orders,read_products",
+        "expires_in": 86399}'
+    headers:
+      CF-RAY:
+      - a6e840975af1ce56-BOM
+      Cache-Control:
+      - no-store
+      Connection:
+      - close
+      Content-Type:
+      - application/json; charset=utf-8
+      Date:
+      - Wed, 23 Dec 2026 15:03:19 GMT
+      Nel:
+      - '{"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}'
+      Report-To:
+      - '{"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=mvSy35VovIJYxaiYtFch1ZgjQ6gDQDzXVhYTkQOb8gMH3d0VkwSnncD3kdWI2wrsNAxa8wfSMPxe3GxgH5dyxG8vwtRmvDbFbOirNYe9kfMqF9GzAaxbcTfd%2FMc%2Fq3ZgJb6oy4cwj0Eo5WBLFkz8Oh038RGWNfcEMKVomWcJ"}]}'
+      Server:
+      - cloudflare
+      Server-Timing:
+      - processing;dur=96, verdict_flag_enabled;desc="count=8";dur=1.232, _y;desc="19d783e4-0800-4a02-a578-375aab81dcaf",
+        _s;desc="155d47c8-fcf5-48c2-98ad-bf0b84ecefae", _ye;desc="1829595799", _se;desc="1798039999"
+      - ipv6
+      Transfer-Encoding:
+      - chunked
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-cache-status:
+      - DYNAMIC
+      content-security-policy:
+      - 'default-src ''self'' data: blob: ''unsafe-inline'' ''unsafe-eval'' https://*
+        shopify-pos://*; child-src ''self'' https://* shopify-pos://*; connect-src
+        ''self'' wss://* https://*; frame-ancestors ''none''; img-src ''self'' data:
+        blob: https:; script-src https://cdn.shopify.com https://cdn.shopifycdn.net
+        https://checkout.pci.shopifyinc.com https://checkout.pci.shopifyinc.com/build/27bcf73/card_fields.js
+        https://api.stripe.com https://mpsnare.iesnare.com https://appcenter.intuit.com
+        https://www.paypal.com https://js.braintreegateway.com https://c.paypal.com
+        https://maps.googleapis.com https://www.google-analytics.com https://v.shopify.com
+        ''self'' ''unsafe-inline'' ''unsafe-eval''; upgrade-insecure-requests; report-uri
+        /csp-report?source%5Baction%5D=access_token&source%5Bapp%5D=Shopify&source%5Bcontroller%5D=admin%2Foauth&source%5Bsection%5D=admin&source%5Buuid%5D=dbbcb491-19f5-46ab-a25d-0320f2f8e849-1798038198;
+        report-to shopify-csp'
+      pragma:
+      - no-cache
+      referrer-policy:
+      - origin-when-cross-origin
+      reporting-endpoints:
+      - shopify-csp="/csp-report?source%5Baction%5D=access_token&source%5Bapp%5D=Shopify&source%5Bcontroller%5D=admin%2Foauth&source%5Bsection%5D=admin&source%5Buuid%5D=dbbcb491-19f5-46ab-a25d-0320f2f8e849-1798038198"
+      server-timing:
+      - processing;dur=96, verdict_flag_enabled;desc="count=8";dur=1.232, _y;desc="19d783e4-0800-4a02-a578-375aab81dcaf",
+        _s;desc="155d47c8-fcf5-48c2-98ad-bf0b84ecefae", _ye;desc="1829595799", _se;desc="1798039999"
+      - ipv6
+      strict-transport-security:
+      - max-age=7889238
+      vary:
+      - Accept-Encoding,Accept, X-Requested-With, Sec-Fetch-Site
+      x-content-type-options:
+      - nosniff
+      x-dc:
+      - gcp-asia-southeast1,gcp-us-central1,gcp-us-central1
+      x-download-options:
+      - noopen
+      x-frame-options:
+      - DENY
+      x-permitted-cross-domain-policies:
+      - none
+      x-request-id:
+      - dbbcb491-19f5-46ab-a25d-0320f2f8e849-1798038198
+      x-xss-protection:
+      - 1; mode=block
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"query": "query($q: String!) { orders(first: 5, query: $q) { nodes {\nid
+      name createdAt phone displayFinancialStatus displayFulfillmentStatus\nfulfillments(first:
+      10) { displayStatus estimatedDeliveryAt deliveredAt }\npaymentGatewayNames\ncurrentTotalPriceSet
+      { shopMoney { amount currencyCode } }\ntags note\nshippingAddress {\n  firstName
+      lastName address1 address2 city provinceCode zip countryCode: countryCodeV2
+      phone\n}\n} } }", "variables": {"q": "name:1001"}}'
+    headers:
+      Connection:
+      - close
+      Content-Length:
+      - '468'
+      Content-Type:
+      - application/json
+      Host:
+      - pakka-dev-oyvtyqzw.myshopify.com
+      User-Agent:
+      - pakka
+    method: POST
+    uri: https://pakka-dev-oyvtyqzw.myshopify.com/admin/api/2026-10/graphql.json
+  response:
+    body:
+      string: '{"data": {"orders": {"nodes": [{"id": "gid://shopify/Order/19107622420669",
+        "name": "#1001", "createdAt": "2026-12-23T14:37:41Z", "phone": "+910000000000",
+        "displayFinancialStatus": "PAID", "displayFulfillmentStatus": "UNFULFILLED",
+        "fulfillments": [], "paymentGatewayNames": ["manual"], "currentTotalPriceSet":
+        {"shopMoney": {"amount": "200.0", "currencyCode": "INR"}}, "tags": [], "note":
+        null, "shippingAddress": {"firstName": "Test", "lastName": "Buyer", "address1":
+        "1 Test Road", "address2": null, "city": "Testpur", "provinceCode": "MH",
+        "zip": "400001", "countryCode": "IN", "phone": "+910000000000"}}]}}, "extensions":
+        {"cost": {"requestedQueryCost": 11, "actualQueryCost": 4, "throttleStatus":
+        {"maximumAvailable": 2000.0, "currentlyAvailable": 1996, "restoreRate": 100.0}}}}'
+    headers:
+      CF-RAY:
+      - a6e8409bdcf23f97-BOM
+      Connection:
+      - close
+      Content-Type:
+      - application/json; charset=utf-8
+      Date:
+      - Wed, 23 Dec 2026 15:03:20 GMT
+      Nel:
+      - '{"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}'
+      Report-To:
+      - '{"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=pFeQ5d2XJrBGK36Kn1oai%2B12IqV1%2FQ%2B0QNd%2BBFpbNq%2FUd8a66kPZwVFirTuyDTMR8Z4kXlXxPv8lS%2FhTNqsLVmSmMKcddPw8snpLSvXYYOk7Sf0yqg6JR3zpMhmNqtTPnLUR9z8iR8muxmuKLdOGwE22MXPbRazoQX3uBfyJ"}]}'
+      Server:
+      - cloudflare
+      Server-Timing:
+      - processing;dur=165, verdict_flag_enabled;desc="count=31";dur=2.655, graphql;desc="admin/query/other",
+        _y;desc="048276e8-9ea8-41cc-97ea-e0e670cb1914", _s;desc="8dbeb9fe-2c0e-4475-a057-75367b1bf8cf",
+        _ye;desc="1829595800", _se;desc="1798040000"
+      - ipv6
+      Transfer-Encoding:
+      - chunked
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-cache-status:
+      - DYNAMIC
+      content-language:
+      - en
+      content-security-policy:
+      - 'default-src ''self'' data: blob: ''unsafe-inline'' ''unsafe-eval'' https://*
+        shopify-pos://*; child-src ''self'' https://* shopify-pos://*; connect-src
+        ''self'' wss://* https://*; frame-ancestors ''none''; img-src ''self'' data:
+        blob: https:; script-src https://cdn.shopify.com https://cdn.shopifycdn.net
+        https://checkout.pci.shopifyinc.com https://checkout.pci.shopifyinc.com/build/27bcf73/card_fields.js
+        https://api.stripe.com https://mpsnare.iesnare.com https://appcenter.intuit.com
+        https://www.paypal.com https://js.braintreegateway.com https://c.paypal.com
+        https://maps.googleapis.com https://www.google-analytics.com https://v.shopify.com
+        ''self'' ''unsafe-inline'' ''unsafe-eval''; upgrade-insecure-requests; report-uri
+        /csp-report?source%5Baction%5D=query&source%5Bapp%5D=Shopify&source%5Bcontroller%5D=admin%2Fgraphql&source%5Bsection%5D=admin_api&source%5Buuid%5D=7242d66d-5613-4b7a-b8a4-98b041bcb47b-1798038199;
+        report-to shopify-csp'
+      referrer-policy:
+      - origin-when-cross-origin
+      reporting-endpoints:
+      - shopify-csp="/csp-report?source%5Baction%5D=query&source%5Bapp%5D=Shopify&source%5Bcontroller%5D=admin%2Fgraphql&source%5Bsection%5D=admin_api&source%5Buuid%5D=7242d66d-5613-4b7a-b8a4-98b041bcb47b-1798038199"
+      server-timing:
+      - processing;dur=165, verdict_flag_enabled;desc="count=31";dur=2.655, graphql;desc="admin/query/other",
+        _y;desc="048276e8-9ea8-41cc-97ea-e0e670cb1914", _s;desc="8dbeb9fe-2c0e-4475-a057-75367b1bf8cf",
+        _ye;desc="1829595800", _se;desc="1798040000"
+      - ipv6
+      strict-transport-security:
+      - max-age=7889238
+      vary:
+      - Accept-Encoding,Sec-Fetch-Site
+      x-content-type-options:
+      - nosniff
+      x-dc:
+      - gcp-asia-southeast1,gcp-us-central1,gcp-us-central1
+      x-download-options:
+      - noopen
+      x-frame-options:
+      - DENY
+      x-permitted-cross-domain-policies:
+      - none
+      x-request-id:
+      - 7242d66d-5613-4b7a-b8a4-98b041bcb47b-1798038199
+      x-shopify-api-gql-engine:
+      - cardinal
+      x-shopify-api-gql-operation-signature:
+      - c29ec456bb44a63076c0edd45fa459188dcf2a8e822cc0e1e144d15f925c5072
+      x-shopify-api-version:
+      - 2026-10
+      x-stats-apiclientid:
+      - '462973534209'
+      x-stats-apipermissionid:
+      - '1113899139261'
+      x-stats-userid:
+      - ''
+      x-xss-protection:
+      - 1; mode=block
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"query": "mutation($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags:
+      $tags) { node { ... on Order {\nid name createdAt phone displayFinancialStatus
+      displayFulfillmentStatus\nfulfillments(first: 10) { displayStatus estimatedDeliveryAt
+      deliveredAt }\npaymentGatewayNames\ncurrentTotalPriceSet { shopMoney { amount
+      currencyCode } }\ntags note\nshippingAddress {\n  firstName lastName address1
+      address2 city provinceCode zip countryCode: countryCodeV2 phone\n}\n} } userErrors
+      { message } } }", "variables": {"id": "gid://shopify/Order/19107622420669",
+      "tags": ["pakka-test"]}}'
+    headers:
+      Connection:
+      - close
+      Content-Length:
+      - '578'
+      Content-Type:
+      - application/json
+      Host:
+      - pakka-dev-oyvtyqzw.myshopify.com
+      User-Agent:
+      - pakka
+    method: POST
+    uri: https://pakka-dev-oyvtyqzw.myshopify.com/admin/api/2026-10/graphql.json
+  response:
+    body:
+      string: '{"data": {"tagsAdd": {"node": {"id": "gid://shopify/Order/19107622420669",
+        "name": "#1001", "createdAt": "2026-12-23T14:37:41Z", "phone": "+910000000000",
+        "displayFinancialStatus": "PAID", "displayFulfillmentStatus": "UNFULFILLED",
+        "fulfillments": [], "paymentGatewayNames": ["manual"], "currentTotalPriceSet":
+        {"shopMoney": {"amount": "200.0", "currencyCode": "INR"}}, "tags": ["pakka-test"],
+        "note": null, "shippingAddress": {"firstName": "Test", "lastName": "Buyer",
+        "address1": "1 Test Road", "address2": null, "city": "Testpur", "provinceCode":
+        "MH", "zip": "400001", "countryCode": "IN", "phone": "+910000000000"}}, "userErrors":
+        []}}, "extensions": {"cost": {"requestedQueryCost": 12, "actualQueryCost":
+        12, "throttleStatus": {"maximumAvailable": 2000.0, "currentlyAvailable": 1988,
+        "restoreRate": 100.0}}}}'
+    headers:
+      CF-RAY:
+      - a6e840a75a7edfad-BOM
+      Connection:
+      - close
+      Content-Type:
+      - application/json; charset=utf-8
+      Date:
+      - Wed, 23 Dec 2026 15:03:22 GMT
+      Nel:
+      - '{"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}'
+      Report-To:
+      - '{"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=jXM7X4gKy3RpcFjTUus5nNK3gwkjysPcyUhaLJE6q0KsX%2BsbNtjNSaeSRD6FmI%2BRli39lPykGU83PfKAbo1cOH5djbSl9jXBw%2BIwA0HgBv5F0lyN%2FQTuwgtq4Js5Cs4K5WpUx4UGscGQqH%2B8USlp2%2FuUSqBBcMqo7jSjFnmf"}]}'
+      Server:
+      - cloudflare
+      Server-Timing:
+      - processing;dur=228, verdict_flag_enabled;desc="count=33";dur=2.943, graphql;desc="admin/mutation/other",
+        _y;desc="7a50e3d6-8f5e-4a2a-8e88-02f3da123956", _s;desc="355f6538-26fc-4e7c-b28f-c19960cf3364",
+        _ye;desc="1829595801", _se;desc="1798040001"
+      - ipv6
+      Transfer-Encoding:
+      - chunked
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-cache-status:
+      - DYNAMIC
+      content-language:
+      - en
+      content-security-policy:
+      - 'default-src ''self'' data: blob: ''unsafe-inline'' ''unsafe-eval'' https://*
+        shopify-pos://*; child-src ''self'' https://* shopify-pos://*; connect-src
+        ''self'' wss://* https://*; frame-ancestors ''none''; img-src ''self'' data:
+        blob: https:; script-src https://cdn.shopify.com https://cdn.shopifycdn.net
+        https://checkout.pci.shopifyinc.com https://checkout.pci.shopifyinc.com/build/27bcf73/card_fields.js
+        https://api.stripe.com https://mpsnare.iesnare.com https://appcenter.intuit.com
+        https://www.paypal.com https://js.braintreegateway.com https://c.paypal.com
+        https://maps.googleapis.com https://www.google-analytics.com https://v.shopify.com
+        ''self'' ''unsafe-inline'' ''unsafe-eval''; upgrade-insecure-requests; report-uri
+        /csp-report?source%5Baction%5D=query&source%5Bapp%5D=Shopify&source%5Bcontroller%5D=admin%2Fgraphql&source%5Bsection%5D=admin_api&source%5Buuid%5D=6f1cf695-9067-4931-9e19-f9954766114e-1798038201;
+        report-to shopify-csp'
+      referrer-policy:
+      - origin-when-cross-origin
+      reporting-endpoints:
+      - shopify-csp="/csp-report?source%5Baction%5D=query&source%5Bapp%5D=Shopify&source%5Bcontroller%5D=admin%2Fgraphql&source%5Bsection%5D=admin_api&source%5Buuid%5D=6f1cf695-9067-4931-9e19-f9954766114e-1798038201"
+      server-timing:
+      - processing;dur=228, verdict_flag_enabled;desc="count=33";dur=2.943, graphql;desc="admin/mutation/other",
+        _y;desc="7a50e3d6-8f5e-4a2a-8e88-02f3da123956", _s;desc="355f6538-26fc-4e7c-b28f-c19960cf3364",
+        _ye;desc="1829595801", _se;desc="1798040001"
+      - ipv6
+      strict-transport-security:
+      - max-age=7889238
+      vary:
+      - Accept-Encoding,Sec-Fetch-Site
+      x-content-type-options:
+      - nosniff
+      x-dc:
+      - gcp-asia-southeast1,gcp-us-central1,gcp-us-central1
+      x-download-options:
+      - noopen
+      x-frame-options:
+      - DENY
+      x-permitted-cross-domain-policies:
+      - none
+      x-request-id:
+      - 6f1cf695-9067-4931-9e19-f9954766114e-1798038201
+      x-shopify-api-gql-engine:
+      - cardinal
+      x-shopify-api-gql-operation-signature:
+      - 05e1aff290bd8de3f0ed07e4b9c1585956130e97c13e20a600018cb32c8f9e7c
+      x-shopify-api-version:
+      - 2026-10
+      x-stats-apiclientid:
+      - '462973534209'
+      x-stats-apipermissionid:
+      - '1113899139261'
+      x-stats-userid:
+      - ''
+      x-xss-protection:
+      - 1; mode=block
+    status:
+      code: 200
+      message: OK
+version: 1

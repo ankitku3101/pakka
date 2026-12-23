@@ -8,36 +8,15 @@ import hashlib
 import hmac
 import json
 import time
-import urllib.parse
-import urllib.request
 from collections.abc import Callable
 from urllib.error import HTTPError
 
 import psycopg
 from pydantic import ValidationError
 
+from pakka.http import TIMEOUT_S, http
 from pakka.settings import Settings
-
-SHOPIFY_API_VERSION = "2026-10"
-TIMEOUT_S = 10
-
-
-def http(
-    url: str,
-    *,
-    method: str = "GET",
-    headers: dict[str, str] | None = None,
-    body: bytes | None = None,
-) -> bytes:
-    request = urllib.request.Request(
-        url, data=body, method=method, headers=headers or {}
-    )
-    request.add_header(
-        "User-Agent", "pakka-check-env"
-    )  # some APIs block urllib's default agent
-    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
-        body_bytes: bytes = response.read()
-        return body_bytes
+from pakka.stores.shopify import ShopifyOrderStore
 
 
 def livekit_token(api_key: str, api_secret: str, now: int) -> str:
@@ -110,30 +89,12 @@ def check_sarvam(s: Settings) -> None:
 
 
 def check_shopify(s: Settings) -> None:
-    shop = f"https://{s.shopify_store_domain}"
-    form = urllib.parse.urlencode(
-        {
-            "grant_type": "client_credentials",
-            "client_id": s.shopify_client_id,
-            "client_secret": s.shopify_client_secret.get_secret_value(),
-        }
-    ).encode()
-    token = json.loads(
-        http(f"{shop}/admin/oauth/access_token", method="POST", body=form)
-    )["access_token"]
-    result = json.loads(
-        http(
-            f"{shop}/admin/api/{SHOPIFY_API_VERSION}/graphql.json",
-            method="POST",
-            headers={
-                "X-Shopify-Access-Token": token,
-                "Content-Type": "application/json",
-            },
-            body=json.dumps({"query": "{ shop { name } }"}).encode(),
-        )
+    store = ShopifyOrderStore(
+        s.shopify_store_domain,
+        s.shopify_client_id,
+        s.shopify_client_secret.get_secret_value(),
     )
-    if "errors" in result:
-        raise RuntimeError(f"GraphQL errors: {result['errors']}")
+    store.graphql("{ shop { name } }", {})
 
 
 def check_razorpay(s: Settings) -> None:
