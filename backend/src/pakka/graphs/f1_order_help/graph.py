@@ -21,7 +21,7 @@ from pakka.tools.run import ToolContext
 GEMINI_MODEL = "gemini-3.5-flash"
 GROQ_MODEL = "openai/gpt-oss-120b"
 # a hung model fails over after this long; the primary gets no retries, the fallback is its retry.
-# shortcut: a dead primary is retried first on every call (up to 2 x 3 s per turn); add a
+# shortcut: a dead primary is retried first on every call (up to 3 calls x 3 s per turn); add a
 # circuit breaker if mid-call outages show up in evals
 LLM_TIMEOUT_S = 3
 
@@ -49,13 +49,17 @@ def build_graph(
 def make_graph() -> CompiledStateGraph[F1State, ToolContext, F1State, F1State]:
     """LangGraph Studio's entry point (`make studio`, langgraph.json)."""
     s = Settings()
-    primary = ChatGoogleGenerativeAI(
+    # Groq first: Gemini's free tier rate-limits harder
+    primary = ChatGroq(
+        model_name=GROQ_MODEL,
+        api_key=s.groq_api_key,
+        request_timeout=LLM_TIMEOUT_S,
+        max_retries=0,
+    )
+    fallback = ChatGoogleGenerativeAI(
         model=GEMINI_MODEL,
         google_api_key=s.gemini_api_key,
         timeout=LLM_TIMEOUT_S,
-        max_retries=0,
-    )
-    fallback = ChatGroq(
-        model_name=GROQ_MODEL, api_key=s.groq_api_key, request_timeout=LLM_TIMEOUT_S
+        max_retries=1,  # 1 = no retries on Google; 0 means its default of 5
     )
     return build_graph(ChatBrain(primary, fallback))
