@@ -23,8 +23,9 @@ studio:
 	uv --directory backend run langgraph dev
 
 # talk to the F1 graph in the terminal: real LLMs, dev store, Postgres checkpoints
+# PYTHONUTF8: piped output on Windows is cp1252, which can't print Hindi or ₹
 chat:
-	uv --directory backend run python -m pakka.chat
+	PYTHONUTF8=1 uv --directory backend run python -m pakka.chat
 
 migrate:
 	uv --directory backend run python -m pakka.db.migrate

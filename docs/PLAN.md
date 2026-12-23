@@ -62,7 +62,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
 - [x] **1.6 Grounding check.** Flags any number in a reply not present in tool results;
   regenerate once, then safe fallback reply.
   *Done when:* unit tests with crafted replies pass.
-- [ ] **1.7 `make chat`.** Terminal conversation with the F1 graph.
+- [x] **1.7 `make chat`.** Terminal conversation with the F1 graph.
   *Done when:* status, return, refusal and escalation work in Hinglish in the terminal.
 
 ## Phase 2 — Retrieval
