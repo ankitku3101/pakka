@@ -1,13 +1,17 @@
 import re
 from datetime import datetime
 
-from pakka.contracts.order import Order
+from pakka.contracts.order import Address, Order
 from pakka.contracts.policy import Decision
 from pakka.contracts.tools import (
+    CodOutcomeArgs,
     DeliveryStatus,
     GetOrderStatusArgs,
     OrderNumberArgs,
     OrderStatus,
+    OrderUpdated,
+    ReturnRequestArgs,
+    UpdateAddressArgs,
 )
 from pakka.policy.rules import return_eligibility
 from pakka.stores.orders import OrderStore
@@ -50,3 +54,36 @@ def check_return_eligibility(
     store: OrderStore, args: OrderNumberArgs, now: datetime
 ) -> Decision:
     return return_eligibility(find_order(store, args.number), now)
+
+
+def tag_and_note(store: OrderStore, number: str, tag: str, note: str) -> OrderUpdated:
+    order = find_order(store, number)
+    store.add_note(order.id, note)
+    tagged = store.add_tag(order.id, tag)
+    return OrderUpdated(number=tagged.number, tags=tagged.tags)
+
+
+def create_return_request(store: OrderStore, args: ReturnRequestArgs) -> OrderUpdated:
+    return tag_and_note(
+        store,
+        args.number,
+        "pakka:return-requested",
+        f"Pakka: return requested. Reason: {args.reason}",
+    )
+
+
+def update_address(store: OrderStore, args: UpdateAddressArgs) -> OrderUpdated:
+    order = find_order(store, args.number)
+    changes = args.model_dump(exclude={"number"}, exclude_none=True)
+    old = order.shipping_address or Address(country_code="IN")
+    updated = store.update_address(order.id, old.model_copy(update=changes))
+    return OrderUpdated(number=updated.number, tags=updated.tags)
+
+
+def set_cod_outcome(store: OrderStore, args: CodOutcomeArgs) -> OrderUpdated:
+    return tag_and_note(
+        store,
+        args.number,
+        f"pakka:{args.outcome}",
+        f"Pakka: COD confirmation call outcome: {args.outcome}",
+    )
