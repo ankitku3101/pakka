@@ -55,7 +55,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
   (read-back) → execute tool → respond. LLM has no direct tool access. Register in `langgraph.json`.
   *Done when:* a test proves an LLM-proposed write is blocked when policy denies it or the caller
   hasn't confirmed; the graph opens in LangGraph Studio.
-- [ ] **1.5 LLM fallback + checkpointing.** Chat model with fallback to the second provider on
+- [x] **1.5 LLM fallback + checkpointing.** Chat model with fallback to the second provider on
   error/timeout; Postgres checkpointer (thread = call id).
   *Done when:* a test kills the primary mid-conversation and the graph continues; a restarted
   process resumes a thread.

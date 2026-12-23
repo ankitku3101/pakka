@@ -1,8 +1,10 @@
-"""Apply new SQL files in db/migrations/ in name order. Run: python -m pakka.db.migrate"""
+"""Apply new SQL files in db/migrations/ in name order, then LangGraph's checkpoint tables.
+Run: python -m pakka.db.migrate"""
 
 from pathlib import Path
 
 import psycopg
+from langgraph.checkpoint.postgres import PostgresSaver
 
 from pakka.settings import DbSettings
 
@@ -27,6 +29,9 @@ def migrate(conn: psycopg.Connection) -> list[str]:
                 "INSERT INTO schema_migrations (name) VALUES (%s)", (path.name,)
             )
         applied.append(path.name)
+    # LangGraph's checkpoint tables; it tracks its own versions. Its cursors set dict_row
+    # themselves, so a plain connection works despite the annotation.
+    PostgresSaver(conn).setup()  # type: ignore[arg-type]
     return applied
 
 

@@ -6,6 +6,7 @@ The LLM (Brain) only reads and phrases. The gate in policy/ decides; only execut
 from functools import partial
 
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -17,8 +18,12 @@ from pakka.policy.gate import after_gate, gate
 from pakka.settings import Settings
 from pakka.tools.run import ToolContext
 
-# shortcut: one fixed model; the fallback to the second provider comes in PLAN 1.5
 GEMINI_MODEL = "gemini-3.5-flash"
+GROQ_MODEL = "openai/gpt-oss-120b"
+# a hung model fails over after this long; the primary gets no retries, the fallback is its retry.
+# shortcut: a dead primary is retried first on every call (up to 2 x 3 s per turn); add a
+# circuit breaker if mid-call outages show up in evals
+LLM_TIMEOUT_S = 3
 
 
 def build_graph(
@@ -43,7 +48,14 @@ def build_graph(
 
 def make_graph() -> CompiledStateGraph[F1State, ToolContext, F1State, F1State]:
     """LangGraph Studio's entry point (`make studio`, langgraph.json)."""
-    model = ChatGoogleGenerativeAI(
-        model=GEMINI_MODEL, google_api_key=Settings().gemini_api_key
+    s = Settings()
+    primary = ChatGoogleGenerativeAI(
+        model=GEMINI_MODEL,
+        google_api_key=s.gemini_api_key,
+        timeout=LLM_TIMEOUT_S,
+        max_retries=0,
     )
-    return build_graph(ChatBrain(model))
+    fallback = ChatGroq(
+        model_name=GROQ_MODEL, api_key=s.groq_api_key, request_timeout=LLM_TIMEOUT_S
+    )
+    return build_graph(ChatBrain(primary, fallback))
