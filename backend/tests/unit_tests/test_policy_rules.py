@@ -1,10 +1,16 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 
 from pakka.contracts.order import Fulfillment, Order
 from pakka.contracts.policy import Decision
-from pakka.policy.rules import IST, return_eligibility, strictest
+from pakka.policy.rules import (
+    IST,
+    calling_hours,
+    retry,
+    return_eligibility,
+    strictest,
+)
 
 
 def at(text: str) -> datetime:
@@ -90,3 +96,42 @@ def test_return_window_counts_ist_days_not_utc() -> None:
 def test_naive_datetimes_are_rejected() -> None:
     with pytest.raises(ValueError):
         return_eligibility(order("2026-12-01 10:00"), datetime(2026, 12, 2))
+
+
+@pytest.mark.parametrize(
+    ("now", "allowed"),
+    [
+        ("2026-12-01 08:59:59", False),
+        ("2026-12-01 09:00", True),
+        ("2026-12-01 14:00", True),
+        ("2026-12-01 20:59:59", True),
+        ("2026-12-01 21:00", False),
+        ("2026-12-01 00:00", False),
+    ],
+)
+def test_calling_hours(now: str, allowed: bool) -> None:
+    reason = "within_calling_hours" if allowed else "outside_calling_hours"
+    assert calling_hours(at(now)) == Decision(allowed=allowed, reasons=[reason])
+
+
+def test_calling_hours_use_ist_not_utc() -> None:
+    # 04:00 UTC is 09:30 IST; 16:00 UTC is 21:30 IST
+    assert calling_hours(datetime(2026, 12, 1, 4, tzinfo=UTC)).allowed
+    assert not calling_hours(datetime(2026, 12, 1, 16, tzinfo=UTC)).allowed
+
+
+@pytest.mark.parametrize(
+    ("attempts_made", "allowed"), [(0, True), (1, True), (2, True), (3, False)]
+)
+def test_retry_allows_two_retries_after_the_first_call(
+    attempts_made: int, allowed: bool
+) -> None:
+    reason = "retries_left" if allowed else "no_retries_left"
+    assert retry(attempts_made) == Decision(allowed=allowed, reasons=[reason])
+
+
+def test_outbound_retry_needs_retries_left_and_calling_hours() -> None:
+    late = strictest(retry(1), calling_hours(at("2026-12-01 22:00")))
+    assert late == Decision(
+        allowed=False, reasons=["retries_left", "outside_calling_hours"]
+    )
