@@ -142,3 +142,15 @@ def test_user_errors_raise(monkeypatch: pytest.MonkeyPatch) -> None:
     store, _ = fake_store(monkeypatch, rejected)
     with pytest.raises(RuntimeError, match="tagsAdd failed"):
         store.add_tag(NODE["id"], "pakka")
+
+
+def test_get_order_keeps_only_the_exact_number(monkeypatch: pytest.MonkeyPatch) -> None:
+    near = deepcopy(NODE) | {"id": "gid://shopify/Order/2", "name": "#10010"}
+    store, _ = fake_store(
+        monkeypatch,
+        {"data": {"orders": {"nodes": [near, NODE]}}},
+        {"data": {"orders": {"nodes": [near]}}},
+    )
+    order = store.get_order("1001")
+    assert order is not None and order.id == NODE["id"]
+    assert store.get_order("1001") is None  # a near match is never someone's order
