@@ -1,6 +1,7 @@
 """Reads and tags a real dev-store order, replayed from tests/cassettes/.
 
-Re-record (live Shopify; ask first), from backend/ with DATABASE_URL set as make sets it:
+Re-record (live Shopify; ask first): first remove the pakka-test tag from the order in Shopify
+admin, then from backend/ with DATABASE_URL set as make sets it:
 uv run pytest tests/integration_tests/test_shopify_order_store.py --record-mode=rewrite
 Without every Settings env var the store falls back to a placeholder domain and the
 recording fails with a DNS error.
@@ -33,6 +34,9 @@ SCRUB = {
     "lastName": "Buyer",
     "address1": "1 Test Road",
     "address2": None,
+    "city": "Testpur",
+    "provinceCode": "MH",
+    "zip": "400001",
 }
 
 
@@ -86,4 +90,7 @@ def test_read_and_tag_real_order(store: ShopifyOrderStore) -> None:
     order = store.get_order(ORDER_NUMBER)
     assert order is not None and order.number == ORDER_NUMBER
     assert order.phone, "needs protected customer data access on the app"
+    assert TAG not in order.tags, (
+        f"remove the {TAG} tag in Shopify admin, then re-record"
+    )
     assert TAG in store.add_tag(order.id, TAG).tags
