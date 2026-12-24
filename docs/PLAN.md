@@ -67,7 +67,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
 
 ## Phase 2 — Retrieval
 
-- [ ] **2.1 Knowledge base.** Write the demo store's policy pages + FAQ; pull product descriptions
+- [x] **2.1 Knowledge base.** Write the demo store's policy pages + FAQ; pull product descriptions
   from the dev store. Chunk, embed, index with Postgres full-text + pgvector.
   *Done when:* `make index` builds the index from scratch.
 - [ ] **2.2 Hybrid search.** Full-text + vector, RRF fusion.
