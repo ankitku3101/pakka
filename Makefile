@@ -1,4 +1,4 @@
-.PHONY: setup check-env dev studio chat migrate gen-types types-in-sync lint lint-backend lint-web test test-backend test-web
+.PHONY: setup check-env dev studio chat migrate index gen-types types-in-sync lint lint-backend lint-web test test-backend test-web
 
 # local compose db by default; an env var you set wins (CI sets its own)
 export DATABASE_URL ?= postgresql://pakka:pakka@localhost:5433/pakka
@@ -29,6 +29,10 @@ chat:
 
 migrate:
 	uv --directory backend run python -m pakka.db.migrate
+
+# rebuild the knowledge index: docs/policies/ + dev-store products, embedded by Gemini
+index: migrate
+	uv --directory backend run python -m pakka.knowledge.index
 
 gen-types:
 	uv --directory backend run python -m pakka.api.openapi "$(OPENAPI)"
