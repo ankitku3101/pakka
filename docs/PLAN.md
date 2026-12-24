@@ -75,7 +75,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
 - [ ] **2.2b Reranker (cut).** Add a reranker; measure its latency. If it breaks the turn budget,
   rerank only low-confidence queries.
   *Done when:* hybrid vs hybrid + rerank numbers are in `docs/decisions.md`.
-- [ ] **2.3 Retrieval eval set (manual: real questions).** 50 real questions (ask friends what they'd ask a store) with the
+- [x] **2.3 Retrieval eval set (manual: real questions).** 50 real questions (ask friends what they'd ask a store) with the
   correct passage. Report recall@5, MRR for full-text only, vector only, hybrid.
   *Done when:* the comparison table is in `docs/decisions.md`.
 - [ ] **2.4 Answer node.** `answer_question` in the graph: answers from retrieved passages, names

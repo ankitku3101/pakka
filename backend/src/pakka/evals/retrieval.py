@@ -1,9 +1,10 @@
 """`make eval-rag`: recall@5 and MRR of full-text only, vector only and hybrid search on
 real questions in eval-data/retrieval.csv (PLAN 2.3).
 
-CSV columns: question, answers. `answers` lists the correct passages as "source / title",
-separated by ";". Leave it empty when the store's pages don't answer the question: such
-questions are not scored here (they are for "pata nahi", PLAN 2.4).
+CSV columns: question, answers, source_url (where the question was asked). `answers` lists
+the correct passages as "source / title", separated by ";". Leave it empty when the store's
+pages don't answer the question: such questions are not scored here (they are for
+"pata nahi", PLAN 2.4).
 """
 
 import csv
