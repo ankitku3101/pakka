@@ -20,6 +20,7 @@ from pakka.contracts.order import Fulfillment, Order
 from pakka.graphs.f1_order_help.brain import ChatBrain
 from pakka.graphs.f1_order_help.graph import build_graph, postgres_checkpointer
 from pakka.graphs.f1_order_help.state import Understanding
+from pakka.knowledge.index import EMBED_DIM, Chunk, build_index
 from pakka.settings import DbSettings
 from pakka.stores.orders import LocalOrderStore
 from pakka.tools import tickets
@@ -52,6 +53,15 @@ STATUS_1002 = Understanding(
 )
 RETURN = Understanding(intent="return", return_reason="Wrong size")
 HAAN = Understanding(intent="other", caller_said="haan")
+REFUND_QUESTION = Understanding(
+    intent="question", question="When will I get my refund?"
+)
+
+
+def axis(i: int) -> list[float]:
+    return [1.0 if j == i else 0.0 for j in range(EMBED_DIM)]
+
+
 NAA = Understanding(intent="other", caller_said="naa")
 
 
@@ -78,7 +88,11 @@ class Call:
         assert row is not None
         self.store = LocalOrderStore([RECENT, OLD])
         self.ctx = ToolContext(
-            store=self.store, conn=tx, call_id=row[0], now=lambda: NOW
+            store=self.store,
+            conn=tx,
+            call_id=row[0],
+            embed_query=lambda q: axis(0),
+            now=lambda: NOW,
         )
         self.brain = ScriptedBrain(*turns)
         self.graph = build_graph(self.brain, InMemorySaver())
@@ -258,7 +272,11 @@ def test_a_store_outage_in_the_gate_refuses_without_ending_the_call(
     store = StoreGoesDown([RECENT, OLD])
     call.store = store
     call.ctx = ToolContext(
-        store=store, conn=tx, call_id=call.ctx.call_id, now=lambda: NOW
+        store=store,
+        conn=tx,
+        call_id=call.ctx.call_id,
+        embed_query=call.ctx.embed_query,
+        now=lambda: NOW,
     )
     call.say("order 1001, 1234")
     store.down = True
@@ -322,3 +340,58 @@ def test_a_restarted_process_resumes_the_thread(tx: psycopg.Connection) -> None:
     finally:
         with PostgresSaver.from_conn_string(url) as saver:
             saver.delete_thread(str(call.ctx.call_id))
+
+
+@pytest.fixture
+def knowledge(tx: psycopg.Connection) -> None:
+    """Refunds sits on the axis Call's fake embedder returns; Pickup is orthogonal to it."""
+    chunks = {
+        "Refunds": Chunk("returns.md", "Refunds", "Refunds take 5-7 working days."),
+        "Pickup": Chunk("returns.md", "Pickup", "The courier picks it up."),
+    }
+    vectors = {"Refunds": axis(0), "Pickup": axis(1)}
+    build_index(
+        tx,
+        list(chunks.values()),
+        lambda texts: [vectors[t.split("\n")[0]] for t in texts],
+    )
+
+
+@pytest.mark.usefixtures("knowledge")
+def test_a_question_is_answered_from_close_passages_only(
+    tx: psycopg.Connection,
+) -> None:
+    call = Call(tx, REFUND_QUESTION)
+    call.say("refund kab aayega?")
+    assert call.tools_run() == ["search_knowledge"]
+    assert call.decisions() == [("search_knowledge", True, ["no_order_involved"])]
+    passages = call.brain.facts[0]["result"]["passages"]
+    assert [(p["source"], p["title"]) for p in passages] == [("returns.md", "Refunds")]
+
+
+@pytest.mark.usefixtures("knowledge")
+def test_no_close_passage_gives_the_reply_nothing_to_answer_from(
+    tx: psycopg.Connection,
+) -> None:
+    call = Call(tx, REFUND_QUESTION)
+    call.ctx = ToolContext(
+        store=call.store,
+        conn=tx,
+        call_id=call.ctx.call_id,
+        embed_query=lambda q: axis(2),  # orthogonal to every chunk
+        now=lambda: NOW,
+    )
+    call.say("Dubai deliver karte ho?")
+    assert call.brain.facts[0]["result"] == {"passages": []}
+
+
+@pytest.mark.usefixtures("knowledge")
+def test_a_question_without_the_rewritten_field_searches_the_callers_words(
+    tx: psycopg.Connection,
+) -> None:
+    call = Call(tx, Understanding(intent="question"))
+    call.say("refund kab aayega?")
+    args = tx.execute(
+        "SELECT args FROM tool_calls WHERE call_id = %s", (call.ctx.call_id,)
+    ).fetchone()
+    assert args == ({"question": "refund kab aayega?"},)

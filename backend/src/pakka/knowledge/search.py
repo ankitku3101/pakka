@@ -35,13 +35,14 @@ nearest AS (
     SELECT id, embedding <=> %(vector)s::vector AS distance
     FROM kb_chunks ORDER BY distance LIMIT %(n)s
 ),
-vec AS (SELECT id, row_number() OVER (ORDER BY distance, id) AS r FROM nearest),
+vec AS (SELECT id, distance, row_number() OVER (ORDER BY distance, id) AS r FROM nearest),
 fused AS (
     SELECT id, %(w_fts)s * coalesce(1.0 / (%(rrf_k)s + fts.r), 0)
-             + %(w_vec)s * coalesce(1.0 / (%(rrf_k)s + vec.r), 0) AS score
+             + %(w_vec)s * coalesce(1.0 / (%(rrf_k)s + vec.r), 0) AS score,
+           1 - vec.distance AS similarity
     FROM fts FULL JOIN vec USING (id)
 )
-SELECT c.source, c.title, c.content, fused.score
+SELECT c.source, c.title, c.content, fused.score, fused.similarity
 FROM fused JOIN kb_chunks c USING (id)
 WHERE fused.score > 0  -- a single mode drops the other list's rows
 ORDER BY fused.score DESC, c.id

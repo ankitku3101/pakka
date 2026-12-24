@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 from pakka.contracts.order import Order
 from pakka.contracts.tools import OrderStatus, Ticket
+from pakka.knowledge.index import EMBED_DIM
 from pakka.stores.orders import LocalOrderStore
 from pakka.tools.run import TOOLS, ToolContext, run_tool
 
@@ -27,7 +28,12 @@ def ctx(tx: psycopg.Connection) -> ToolContext:
         "INSERT INTO calls (flow) VALUES ('f1_order_help') RETURNING id"
     ).fetchone()
     assert row is not None
-    return ToolContext(store=LocalOrderStore([ORDER]), conn=tx, call_id=row[0])
+    return ToolContext(
+        store=LocalOrderStore([ORDER]),
+        conn=tx,
+        call_id=row[0],
+        embed_query=lambda q: [0.0] * EMBED_DIM,  # no tool here searches
+    )
 
 
 def logged(ctx: ToolContext) -> list[tuple[Any, ...]]:
@@ -42,6 +48,7 @@ def test_every_tool_is_registered() -> None:
         "get_order_status",
         "check_return_eligibility",
         "create_return_request",
+        "search_knowledge",
         "update_address",
         "set_cod_outcome",
         "escalate_to_human",

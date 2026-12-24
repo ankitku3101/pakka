@@ -20,7 +20,7 @@ def identity_check(proposal: Proposal, verified_number: str | None) -> Decision:
     """Every action on an order needs that order to be the one the caller verified."""
     if proposal.tool == "get_order_status":
         return Decision(allowed=True, reasons=["verifies_caller"])
-    if proposal.tool == "escalate_to_human":
+    if proposal.tool in ("escalate_to_human", "search_knowledge"):
         return Decision(allowed=True, reasons=["no_order_involved"])
     if verified_number is not None and proposal.args.get("number") == verified_number:
         return Decision(allowed=True, reasons=["caller_verified"])
@@ -65,8 +65,8 @@ def gate(state: F1State, runtime: Runtime[ToolContext]) -> dict[str, Any]:
         if checks[0].allowed:
             try:
                 needs_order = proposal.tool in WRITE_TOOLS
-                number = proposal.args["number"]
-                order = ctx.store.get_order(number) if needs_order else None
+                number = proposal.args["number"] if needs_order else None
+                order = ctx.store.get_order(number) if number is not None else None
                 policy = policy_checks(proposal, order, ctx.now())
             except Exception:  # noqa: BLE001 - a store outage refuses; it never ends the call
                 checks.append(Decision(allowed=False, reasons=["order_lookup_failed"]))

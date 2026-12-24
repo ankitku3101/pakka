@@ -10,9 +10,16 @@ from pakka.contracts.policy import Decision, Proposal
 class Understanding(BaseModel):
     """What the LLM read from the caller's latest message. It proposes; the gate decides."""
 
-    intent: Literal["order_status", "return", "other"] = Field(
+    intent: Literal["order_status", "return", "question", "other"] = Field(
         description='"order_status": where is my order or its status; '
-        '"return": wants to return an item; anything else: "other"'
+        '"return": wants to return an item; "question": asks about the store\'s '
+        "policies, shipping, payments or products, not about one order's status; "
+        'anything else: "other"'
+    )
+    question: str | None = Field(
+        default=None,
+        description='For "question": the caller\'s question, rewritten to make sense '
+        "on its own, in the caller's language",
     )
     order_number: str | None = Field(
         default=None, description="Order number the caller said, digits 0-9 only"

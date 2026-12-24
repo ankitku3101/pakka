@@ -14,6 +14,7 @@ from pakka.graphs.f1_order_help.graph import (
     postgres_checkpointer,
 )
 from pakka.graphs.f1_order_help.prompts import GREETING
+from pakka.knowledge.index import embedder
 from pakka.settings import Settings
 from pakka.stores.shopify import ShopifyOrderStore
 from pakka.tools.run import ToolContext
@@ -35,7 +36,9 @@ def main() -> None:
             "INSERT INTO calls (flow) VALUES ('f1_order_help') RETURNING id"
         ).fetchone()
         assert row is not None
-        ctx = ToolContext(store=store, conn=conn, call_id=row[0])
+        ctx = ToolContext(
+            store=store, conn=conn, call_id=row[0], embed_query=embedder(s).embed_query
+        )
         graph = build_graph(chat_brain(s), postgres_checkpointer(checkpoints))
         config: Any = {"configurable": {"thread_id": str(ctx.call_id)}}
         print(f"call {ctx.call_id} (empty line quits)\npakka> {GREETING}")

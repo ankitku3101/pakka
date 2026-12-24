@@ -18,11 +18,12 @@ from pakka.contracts.tools import (
     EscalateArgs,
     GetOrderStatusArgs,
     OrderNumberArgs,
+    QuestionArgs,
     ReturnRequestArgs,
     UpdateAddressArgs,
 )
 from pakka.stores.orders import OrderStore
-from pakka.tools import orders, tickets
+from pakka.tools import knowledge, orders, tickets
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class ToolContext:
     store: OrderStore
     conn: psycopg.Connection
     call_id: UUID
+    embed_query: Callable[[str], list[float]]  # for search_knowledge
     now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
 
 
@@ -57,6 +59,10 @@ TOOLS: dict[str, tuple[type[BaseModel], Tool]] = {
     "set_cod_outcome": (
         CodOutcomeArgs,
         lambda ctx, args: orders.set_cod_outcome(ctx.store, args),
+    ),
+    "search_knowledge": (
+        QuestionArgs,
+        lambda ctx, args: knowledge.search_knowledge(ctx.conn, ctx.embed_query, args),
     ),
     "escalate_to_human": (
         EscalateArgs,

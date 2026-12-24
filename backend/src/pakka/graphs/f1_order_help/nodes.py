@@ -50,6 +50,10 @@ def propose(state: F1State) -> dict[str, Any]:
                 "reason": understood.return_reason or "not given",
             },
         )
+    elif understood.intent == "question":
+        # the latest message is the caller's: a fallback if the LLM left the field empty
+        question = understood.question or state["messages"][-1].text
+        proposal = Proposal(tool="search_knowledge", args={"question": question})
     # anything but "haan" drops a pending read-back: a later "haan" never runs a stale action
     return {"proposal": proposal, "pending": None}
 
@@ -89,7 +93,8 @@ def respond(state: F1State, brain: Brain) -> dict[str, Any]:
         "decision": decision.model_dump() if decision else None,
         "result": state.get("result"),
     }
-    facts_json = json.dumps(facts)
+    # ensure_ascii=False: an escaped en dash ("1\u20132 days") would read as the numbers 1 and 20132
+    facts_json = json.dumps(facts, ensure_ascii=False)
     given = REPLY.format(facts=facts_json)
     for _ in range(2):  # the first try, then one regeneration
         reply = brain.reply(state["messages"], facts_json)

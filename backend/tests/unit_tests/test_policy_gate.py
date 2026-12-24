@@ -54,6 +54,8 @@ def proposal(tool: str, **args: Any) -> Proposal:
             (False, "caller_not_verified"),
         ),
         (proposal("create_return_request"), "1001", (False, "caller_not_verified")),
+        # a policy question touches no order
+        (proposal("search_knowledge"), None, (True, "no_order_involved")),
     ],
 )
 def test_identity_check(

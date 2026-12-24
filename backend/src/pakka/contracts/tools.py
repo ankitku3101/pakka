@@ -70,6 +70,10 @@ class OrderUpdated(BaseModel):
     tags: list[str]
 
 
+class QuestionArgs(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+
+
 class EscalateArgs(BaseModel):
     reason: EscalationReason
     summary: str = Field(min_length=1, max_length=2000)

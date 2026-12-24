@@ -91,3 +91,17 @@ def test_two_ungrounded_replies_give_the_safe_reply() -> None:
     brain = CraftedBrain("₹500 refund milega.", "₹499 refund milega.")
     assert said(brain) == SAFE_REPLY
     assert brain.calls == 2
+
+
+def test_a_range_written_with_an_en_dash_backs_both_ends() -> None:
+    passage = {"source": "returns.md", "title": "Refunds", "content": "within 5–7 days"}
+    state: F1State = {
+        "messages": [HumanMessage("refund kab aayega?")],
+        "result": {"passages": [passage]},
+    }
+    brain = CraftedBrain("Refund 5 se 7 din mein aayega.")
+    assert (
+        nodes.respond(state, brain)["messages"][0].text
+        == "Refund 5 se 7 din mein aayega."
+    )
+    assert brain.calls == 1
