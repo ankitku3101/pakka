@@ -70,7 +70,7 @@ Tip: start each session with "Do PLAN.md 1.2" and `/clear` between milestones to
 - [x] **2.1 Knowledge base.** Write the demo store's policy pages + FAQ; pull product descriptions
   from the dev store. Chunk, embed, index with Postgres full-text + pgvector.
   *Done when:* `make index` builds the index from scratch.
-- [ ] **2.2 Hybrid search.** Full-text + vector, RRF fusion.
+- [x] **2.2 Hybrid search.** Full-text + vector, RRF fusion.
   *Done when:* `search()` returns passages with source names and scores.
 - [ ] **2.2b Reranker (cut).** Add a reranker; measure its latency. If it breaks the turn budget,
   rerank only low-confidence queries.

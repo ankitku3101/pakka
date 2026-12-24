@@ -65,6 +65,15 @@ def build_index(conn: psycopg.Connection, chunks: list[Chunk], embed: Embed) -> 
     return len(chunks)
 
 
+def embedder(s: Settings) -> GoogleGenerativeAIEmbeddings:
+    """Indexing and search must use the same model and size."""
+    return GoogleGenerativeAIEmbeddings(
+        model=EMBED_MODEL,
+        google_api_key=s.gemini_api_key,
+        output_dimensionality=EMBED_DIM,
+    )
+
+
 def main() -> None:
     s = Settings()
     store = ShopifyOrderStore(
@@ -77,13 +86,8 @@ def main() -> None:
         for path in sorted(POLICIES.glob("*.md"))
         for chunk in chunk_markdown(path.name, path.read_text(encoding="utf-8"))
     ] + product_chunks(store)
-    embedder = GoogleGenerativeAIEmbeddings(
-        model=EMBED_MODEL,
-        google_api_key=s.gemini_api_key,
-        output_dimensionality=EMBED_DIM,
-    )
     with psycopg.connect(s.database_url) as conn:
-        count = build_index(conn, chunks, embedder.embed_documents)
+        count = build_index(conn, chunks, embedder(s).embed_documents)
     print(f"indexed {count} chunks", flush=True)
 
 
