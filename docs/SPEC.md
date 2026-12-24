@@ -17,7 +17,7 @@ What makes Pakka hard, and what it is built to demonstrate:
 - **Live dialogue with a person:** multi-turn Hinglish conversation, read-back before any change.
 - **Real data:** real voice recordings and real test checkouts, no generated datasets.
 - **Evals that gate CI**, not checks run by hand.
-- **Hybrid RAG with measured retrieval.**
+- **RAG with measured retrieval** (full-text, vector and hybrid compared; the best one answers).
 - **Traces and ₹ cost per call.**
 - **Concurrency (stretch):** 5 simultaneous calls, checked with one script.
 - **Money safety:** policy gate outside the LLM's reach, idempotent webhooks, reconciliation.
@@ -54,7 +54,7 @@ them, run on the store's call flow, or take a payment and confirm it on the same
 - Identifies the order by **order number + last 4 digits of phone**.
 - Answers **status and delivery timeline** from live order data.
 - **Return eligibility** checked by policy code; eligible returns created after read-back.
-- Answers **policy, shipping and product questions** via hybrid RAG over the store's policy
+- Answers **policy, shipping and product questions** via RAG over the store's policy
   pages, FAQ and product descriptions; names its source or says it doesn't know.
 - **Escalates** (ticket with summary, no live transfer) when out of policy, asked for a human,
   caller is angry, or the agent is unsure twice.
