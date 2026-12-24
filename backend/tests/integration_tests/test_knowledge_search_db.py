@@ -70,3 +70,10 @@ def test_a_full_text_only_hit_is_kept(
         ("Refunds", rrf(1)),
         ("Delivery", rrf(1)),
     ]
+
+
+def test_single_modes_rank_by_one_list_only(indexed: psycopg.Connection) -> None:
+    fts = search(indexed, "refund kab aayega", lambda q: axis(1), mode="fts")
+    assert [(p.title, round(p.score, 9)) for p in fts] == [("Refunds", rrf(1))]
+    vector = search(indexed, "refund kab aayega", lambda q: axis(1), mode="vector")
+    assert [p.title for p in vector] == ["Delivery", "Refunds", "Pickup"]

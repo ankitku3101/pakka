@@ -5,6 +5,7 @@ Try it: python -m pakka.knowledge.search "refund kab aayega"
 
 import sys
 from collections.abc import Callable
+from typing import Literal
 
 import psycopg
 from psycopg.rows import class_row
@@ -15,6 +16,9 @@ from pakka.settings import Settings
 
 RRF_K = 60  # the usual constant from the RRF paper; damps the gap between top ranks
 CANDIDATES = 20  # taken from each list before fusing
+# weight of (full-text, vector) in the fused score; single modes are for the eval (PLAN 2.3)
+Mode = Literal["hybrid", "fts", "vector"]
+MODES: dict[Mode, tuple[int, int]] = {"hybrid": (1, 1), "fts": (1, 0), "vector": (0, 1)}
 
 # Full-text ORs the query's words: Hinglish words ("kab", "aayega") match nothing, so AND
 # would almost always return zero hits. A chunk missing from one list scores 0 for it.
@@ -31,12 +35,16 @@ nearest AS (
     SELECT id, embedding <=> %(vector)s::vector AS distance
     FROM kb_chunks ORDER BY distance LIMIT %(n)s
 ),
-vec AS (SELECT id, row_number() OVER (ORDER BY distance, id) AS r FROM nearest)
-SELECT c.source, c.title, c.content,
-       coalesce(1.0 / (%(rrf_k)s + fts.r), 0) + coalesce(1.0 / (%(rrf_k)s + vec.r), 0)
-           AS score
-FROM fts FULL JOIN vec USING (id) JOIN kb_chunks c USING (id)
-ORDER BY score DESC, c.id
+vec AS (SELECT id, row_number() OVER (ORDER BY distance, id) AS r FROM nearest),
+fused AS (
+    SELECT id, %(w_fts)s * coalesce(1.0 / (%(rrf_k)s + fts.r), 0)
+             + %(w_vec)s * coalesce(1.0 / (%(rrf_k)s + vec.r), 0) AS score
+    FROM fts FULL JOIN vec USING (id)
+)
+SELECT c.source, c.title, c.content, fused.score
+FROM fused JOIN kb_chunks c USING (id)
+WHERE fused.score > 0  -- a single mode drops the other list's rows
+ORDER BY fused.score DESC, c.id
 LIMIT %(k)s
 """
 
@@ -46,13 +54,17 @@ def search(
     query: str,
     embed_query: Callable[[str], list[float]],
     k: int = 5,
+    mode: Mode = "hybrid",
 ) -> list[Passage]:
+    w_fts, w_vec = MODES[mode]
     params = {
         "query": query,
         "vector": str(embed_query(query)),
         "n": CANDIDATES,
         "rrf_k": RRF_K,
         "k": k,
+        "w_fts": w_fts,
+        "w_vec": w_vec,
     }
     with conn.cursor(row_factory=class_row(Passage)) as cur:
         return cur.execute(SEARCH_SQL, params).fetchall()
